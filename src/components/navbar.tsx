@@ -67,6 +67,17 @@ export function Navbar({
         </nav>
 
         <div className="flex items-center gap-2">
+          {isAdmin && (
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1 rounded-xl border border-violet-500/40 bg-violet-500/15 px-2.5 py-1.5 text-xs font-semibold text-violet-200 transition-all hover:bg-violet-500/25 lg:hidden"
+              title="Accéder au panel Admin"
+              aria-label="Accéder au panel Admin"
+            >
+              <ShieldCheck className="size-3.5 text-violet-400" />
+              <span className="hidden sm:inline">Admin</span>
+            </Link>
+          )}
           <div className="flex items-center rounded-xl border border-violet-500/25 bg-[#120e24] p-0.5 text-xs font-semibold shadow-inner">
             <button
               type="button"

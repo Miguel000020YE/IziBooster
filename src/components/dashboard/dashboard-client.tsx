@@ -12,6 +12,7 @@ import {
   LogOut,
   Plus,
   RefreshCw,
+  ShieldCheck,
   ShoppingBag,
   Users,
   Wallet,
@@ -200,7 +201,16 @@ export function DashboardClient({
             Gérez votre portefeuille, vos commandes SMM et vos gains d&apos;affiliation.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {profile.role === "admin" && (
+            <Link
+              href="/admin"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-violet-500/40 bg-violet-500/15 px-3 text-sm font-semibold text-violet-200 transition-colors hover:bg-violet-500/25"
+            >
+              <ShieldCheck className="size-4 text-violet-400" />
+              Panel Admin
+            </Link>
+          )}
           <Link
             href="/#commander"
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-sm font-medium hover:bg-muted"
