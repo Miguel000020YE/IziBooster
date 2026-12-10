@@ -52,7 +52,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
     if (!supabaseReady) {
       setError(
-        "Supabase n'est pas encore configuré. Renseignez .env.local pour activer la connexion."
+        "Supabase n'est pas configuré pour ce déploiement (NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY manquants dans Vercel ou .env.local, puis redéployer)."
       );
       return;
     }
@@ -117,7 +117,9 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   async function handleGoogle() {
     if (!supabaseReady) {
-      setError("Supabase n'est pas configuré dans .env.local.");
+      setError(
+        "Supabase n'est pas configuré (variables NEXT_PUBLIC_SUPABASE_* manquantes dans Vercel ou .env.local)."
+      );
       return;
     }
     const supabase = createClient();

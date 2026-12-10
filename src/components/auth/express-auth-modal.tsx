@@ -44,7 +44,7 @@ export function ExpressAuthModal({
 
     if (!supabaseReady) {
       setError(
-        "Supabase n'est pas encore configuré dans .env.local. Renseignez NEXT_PUBLIC_SUPABASE_URL et NEXT_PUBLIC_SUPABASE_ANON_KEY pour activer l'authentification."
+        "Supabase n'est pas configuré pour ce déploiement (NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY manquants dans Vercel ou .env.local, puis redéployer)."
       );
       return;
     }
@@ -112,7 +112,9 @@ export function ExpressAuthModal({
   async function handleGoogleLogin() {
     setError(null);
     if (!supabaseReady) {
-      setError("Supabase n'est pas encore configuré dans .env.local.");
+      setError(
+        "Supabase n'est pas configuré (variables NEXT_PUBLIC_SUPABASE_* manquantes dans Vercel ou .env.local)."
+      );
       return;
     }
     const supabase = createClient();
