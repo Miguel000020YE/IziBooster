@@ -27,6 +27,13 @@ export function computeOrderPrice(
   return Math.max(1, Math.ceil(raw));
 }
 
+export function formatServiceTitle(name: string): string {
+  return name
+    .replace(/\s*[\[\(\{]\s*exosupplier\s*[\]\)\}]/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 export function formatRelativeDate(isoDate: string): string {
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return isoDate;

@@ -34,7 +34,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { PublicService } from "@/lib/catalog/fallback-services";
 import { SMM_PLATFORMS } from "@/lib/constants/platforms";
-import { computeOrderPrice, formatMoney } from "@/lib/format";
+import { computeOrderPrice, formatMoney, formatServiceTitle } from "@/lib/format";
 import type { SmmPlatform } from "@/types/database";
 
 const PENDING_ORDER_STORAGE_KEY = "izibooster_pending_order";
@@ -398,8 +398,8 @@ export function ExpressOrderFunnel({
             </CardTitle>
             <CardDescription>
               {isEn
-                ? "Configure your boost in 4 steps — no social password needed."
-                : "Configurez votre boost en 4 étapes — sans mot de passe requis."}
+                ? "Configure your boost in 4 steps."
+                : "Configurez votre boost en 4 étapes."}
             </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -560,16 +560,9 @@ export function ExpressOrderFunnel({
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="space-y-0.5">
-                        <p className="text-sm font-semibold leading-snug text-[#120d26]">
-                          {svc.name}
-                        </p>
-                        {svc.description && (
-                          <p className="line-clamp-1 text-xs text-[#625b7a]">
-                            {svc.description}
-                          </p>
-                        )}
-                      </div>
+                      <p className="text-sm font-semibold leading-snug text-[#120d26]">
+                        {formatServiceTitle(svc.name)}
+                      </p>
                       <span
                         className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border ${
                           isSelected

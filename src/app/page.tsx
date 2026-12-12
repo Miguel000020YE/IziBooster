@@ -112,11 +112,6 @@ export default function HomePage({
             Commandez vos <span className="text-violet-600">abonnés, likes &amp; vues</span> en 30 secondes
           </h1>
 
-          <p className="mx-auto max-w-xl text-sm text-[#5b5478] sm:text-base">
-            Choisissez votre réseau social, collez votre lien public et payez par
-            Wave, Orange Money, MTN MoMo, Moov ou Carte bancaire.
-          </p>
-
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-[#4b4466]">
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2 className="size-4 text-emerald-600" />

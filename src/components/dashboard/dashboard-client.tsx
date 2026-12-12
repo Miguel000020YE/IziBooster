@@ -33,7 +33,7 @@ import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { RechargeModal } from "@/components/wallet/recharge-modal";
 import { PAYMENT_METHODS } from "@/lib/constants/platforms";
-import { formatMoney, formatRelativeDate } from "@/lib/format";
+import { formatMoney, formatRelativeDate, formatServiceTitle } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import type { Database, OrderStatus } from "@/types/database";
 
@@ -388,7 +388,9 @@ export function DashboardClient({
                         </span>
                       </div>
                       <p className="font-semibold">
-                        {order.services?.name || "Service SMM"}
+                        {order.services?.name
+                          ? formatServiceTitle(order.services.name)
+                          : "Service SMM"}
                       </p>
                       <p className="truncate text-xs text-muted-foreground">
                         {order.target_url}

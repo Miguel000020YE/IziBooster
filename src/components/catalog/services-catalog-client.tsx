@@ -10,7 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { PublicService } from "@/lib/catalog/fallback-services";
 import { SMM_PLATFORMS } from "@/lib/constants/platforms";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, formatServiceTitle } from "@/lib/format";
 import type { SmmPlatform } from "@/types/database";
 
 export function ServicesCatalogClient({
@@ -138,7 +138,7 @@ export function ServicesCatalogClient({
                         </span>
                       )}
                     </div>
-                    <h2 className="font-semibold">{svc.name}</h2>
+                    <h2 className="font-semibold">{formatServiceTitle(svc.name)}</h2>
                     {svc.description && (
                       <p className="text-xs text-muted-foreground">
                         {svc.description}

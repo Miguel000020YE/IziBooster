@@ -66,12 +66,9 @@ export function Navbar({
           <div className="flex size-9 items-center justify-center rounded-xl bg-violet-600 text-white shadow-sm shadow-violet-600/30 transition-transform duration-150 group-hover:scale-105">
             <Rocket className="size-4.5" />
           </div>
-          <div className="flex flex-col">
+          <div className="flex items-center">
             <span className="text-base font-extrabold leading-none tracking-tight text-[#120d26] sm:text-lg">
               Izi<span className="text-violet-600">Booster</span>
-            </span>
-            <span className="text-[11px] font-medium text-[#625b7a]">
-              {locale === "fr" ? "SMM Panel Afrique" : "West Africa SMM"}
             </span>
           </div>
         </Link>
