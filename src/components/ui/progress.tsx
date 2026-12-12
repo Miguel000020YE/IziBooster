@@ -11,7 +11,7 @@ export function Progress({ value, className }: ProgressProps) {
   return (
     <div
       className={cn(
-        "h-2 w-full overflow-hidden rounded-full bg-violet-950/90 ring-1 ring-violet-500/25",
+        "h-2 w-full overflow-hidden rounded-full bg-violet-100 ring-1 ring-violet-200/80",
         className
       )}
       role="progressbar"
@@ -20,7 +20,7 @@ export function Progress({ value, className }: ProgressProps) {
       aria-valuemax={100}
     >
       <div
-        className="h-full rounded-full bg-gradient-to-r from-violet-500 via-purple-500 to-fuchsia-500 shadow-[0_0_12px_rgba(168,85,247,0.8)] transition-all duration-300"
+        className="h-full rounded-full bg-gradient-to-r from-violet-600 to-purple-500 transition-all duration-300"
         style={{ width: `${clamped}%` }}
       />
     </div>

@@ -228,10 +228,10 @@ export default async function SeoServicePage({
                 href={`/services/${rel.platform}/${rel.slug}`}
                 className="card-3d card-3d-hover rounded-2xl p-4 text-sm"
               >
-                <p className="font-semibold text-white">
+                <p className="font-semibold text-[#120d26]">
                   {rel.metaTitle.split("|")[0].trim()}
                 </p>
-                <span className="mt-2 inline-flex items-center gap-1 text-xs text-violet-300">
+                <span className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-violet-700">
                   Découvrir <ArrowRight className="size-3" />
                 </span>
               </Link>

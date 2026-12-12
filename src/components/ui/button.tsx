@@ -3,21 +3,21 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
 const buttonVariants = cva(
-  "group/button relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xl border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-all duration-200 outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/30 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xl border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-all duration-150 outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/30 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default:
-          "btn-shimmer border-violet-400/40 bg-gradient-to-b from-violet-500 via-violet-600 to-purple-700 text-white shadow-[0_4px_0_0_#4c1d95,0_12px_24px_-6px_rgba(139,92,246,0.55),inset_0_1px_0_rgba(255,255,255,0.28)] hover:-translate-y-0.5 hover:from-violet-400 hover:via-violet-500 hover:to-purple-600 hover:shadow-[0_6px_0_0_#4c1d95,0_16px_32px_-4px_rgba(168,85,247,0.75),inset_0_1px_0_rgba(255,255,255,0.35)] active:translate-y-[3px] active:shadow-[0_1px_0_0_#4c1d95,0_4px_10px_-2px_rgba(139,92,246,0.4)]",
+          "btn-shimmer border-violet-600 bg-violet-600 text-white shadow-sm shadow-violet-600/25 hover:bg-violet-700 hover:shadow-md hover:shadow-violet-600/30 active:scale-[0.98]",
         outline:
-          "border-violet-500/30 bg-[#120e22]/90 text-violet-100 shadow-[0_3px_0_0_rgba(46,28,89,0.9),0_8px_18px_-8px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.08)] hover:-translate-y-0.5 hover:border-violet-400/60 hover:bg-[#1b1434] hover:text-white hover:shadow-[0_5px_0_0_rgba(76,29,149,0.9),0_12px_24px_-6px_rgba(139,92,246,0.35)] active:translate-y-[2px] active:shadow-[0_1px_0_0_rgba(46,28,89,0.9)]",
+          "border-violet-200 bg-white text-[#1e163b] shadow-xs hover:border-violet-400 hover:bg-violet-50/70 hover:text-violet-900 active:scale-[0.98]",
         secondary:
-          "border-violet-500/20 bg-secondary text-secondary-foreground shadow-[0_3px_0_0_#0f0a1d,inset_0_1px_0_rgba(255,255,255,0.08)] hover:-translate-y-0.5 hover:bg-violet-900/50 hover:text-white active:translate-y-[2px] active:shadow-[0_1px_0_0_#0f0a1d]",
+          "border-violet-100 bg-violet-50 text-violet-800 hover:bg-violet-100 hover:text-violet-950 active:scale-[0.98]",
         ghost:
-          "text-muted-foreground hover:bg-violet-500/15 hover:text-violet-100 active:scale-[0.97]",
+          "text-muted-foreground hover:bg-violet-50 hover:text-violet-900 active:scale-[0.98]",
         destructive:
-          "border-red-500/30 bg-gradient-to-b from-red-500/25 to-red-600/25 text-red-300 shadow-[0_3px_0_0_rgba(127,29,29,0.7)] hover:-translate-y-0.5 hover:bg-red-500/35 hover:text-red-200 active:translate-y-[2px]",
-        link: "text-violet-400 underline-offset-4 hover:text-violet-300 hover:underline",
+          "border-red-200 bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-800 active:scale-[0.98]",
+        link: "text-violet-700 underline-offset-4 hover:text-violet-800 hover:underline",
       },
       size: {
         default:

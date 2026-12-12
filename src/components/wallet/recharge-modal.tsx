@@ -269,9 +269,9 @@ export function RechargeModal({
         </div>
       ) : pendingRef ? (
         <div className="space-y-4">
-          <div className="rounded-xl border border-violet-500/40 bg-violet-500/10 p-4 text-sm">
-            <p className="flex items-center gap-2 font-semibold text-violet-200">
-              <Smartphone className="size-4 animate-pulse text-violet-400" />
+          <div className="rounded-xl border border-violet-200 bg-violet-50/70 p-4 text-sm">
+            <p className="flex items-center gap-2 font-semibold text-violet-800">
+              <Smartphone className="size-4 animate-pulse text-violet-600" />
               Validez le paiement sur votre téléphone
             </p>
             <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
@@ -352,10 +352,10 @@ export function RechargeModal({
                   key={preset}
                   type="button"
                   onClick={() => setAmount(preset)}
-                  className={`rounded-lg border py-2 text-xs font-semibold transition-colors ${
+                  className={`rounded-full border py-2 text-xs font-semibold transition-colors ${
                     amount === preset
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border hover:bg-muted"
+                      ? "border-violet-600 bg-violet-50 text-violet-800 shadow-[0_0_0_1px_rgba(124,58,237,0.2)]"
+                      : "border-violet-200 bg-white text-[#4b4466] hover:border-violet-400 hover:bg-violet-50/50"
                   }`}
                 >
                   {formatMoney(preset, currency)}
@@ -380,10 +380,10 @@ export function RechargeModal({
                   key={method.id}
                   type="button"
                   onClick={() => setPaymentMethod(method.id)}
-                  className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                  className={`flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
                     paymentMethod === method.id
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border hover:bg-muted"
+                      ? "border-violet-600 bg-violet-50 text-violet-800 shadow-[0_0_0_1px_rgba(124,58,237,0.2)]"
+                      : "border-violet-200 bg-white text-[#4b4466] hover:border-violet-400 hover:bg-violet-50/50"
                   }`}
                 >
                   <CreditCard className="size-3.5" />

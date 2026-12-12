@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Boostez vos réseaux sociaux en 1 clic avec Wave, Orange Money, MTN MoMo et Moov en FCFA (XOF) et USD.",
     start_url: "/",
     display: "standalone",
-    background_color: "#06050b",
-    theme_color: "#8b5cf6",
+    background_color: "#ffffff",
+    theme_color: "#7c3aed",
     lang: "fr",
     icons: [
       {

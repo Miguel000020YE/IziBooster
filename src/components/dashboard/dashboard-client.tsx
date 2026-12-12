@@ -205,9 +205,9 @@ export function DashboardClient({
           {profile.role === "admin" && (
             <Link
               href="/admin"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-violet-500/40 bg-violet-500/15 px-3 text-sm font-semibold text-violet-200 transition-colors hover:bg-violet-500/25"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-violet-300 bg-violet-50 px-3.5 text-sm font-semibold text-violet-700 transition-colors hover:bg-violet-100"
             >
-              <ShieldCheck className="size-4 text-violet-400" />
+              <ShieldCheck className="size-4 text-violet-600" />
               Panel Admin
             </Link>
           )}
@@ -308,7 +308,7 @@ export function DashboardClient({
       </div>
 
       {/* Navigation par onglets */}
-      <div className="flex flex-wrap gap-2 border-b border-violet-500/20 pb-3">
+      <div className="flex flex-wrap gap-2 border-b border-violet-100 pb-3">
         {[
           { id: "orders", label: `Commandes (${orders.length})`, icon: ShoppingBag },
           { id: "transactions", label: `Transactions (${transactions.length})`, icon: History },
@@ -324,10 +324,10 @@ export function DashboardClient({
               onClick={() =>
                 setTab(item.id as "orders" | "transactions" | "affiliate" | "support")
               }
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-semibold transition-all ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold transition-all ${
                 active
-                  ? "border-violet-400/50 bg-gradient-to-b from-violet-500 to-purple-700 text-white shadow-[0_3px_0_0_#4c1d95,0_8px_18px_-4px_rgba(139,92,246,0.55)] -translate-y-0.5"
-                  : "border-violet-500/20 bg-[#120e24] text-violet-200/75 hover:-translate-y-0.5 hover:border-violet-400/50 hover:text-white active:translate-y-0.5"
+                  ? "border-violet-600 bg-violet-600 text-white shadow-xs"
+                  : "border-violet-200 bg-white text-[#5b5478] hover:border-violet-400 hover:bg-violet-50 hover:text-violet-800"
               }`}
             >
               <Icon className="size-4" />

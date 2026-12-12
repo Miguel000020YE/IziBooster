@@ -18,7 +18,7 @@ const appUrl =
   process.env.NEXT_PUBLIC_APP_URL || "https://izibooster.com";
 
 export const viewport: Viewport = {
-  themeColor: "#06050b",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
 };
@@ -51,9 +51,9 @@ export default function RootLayout({
   return (
     <html
       lang="fr"
-      className={`dark ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-background text-foreground selection:bg-violet-500/30 selection:text-violet-100">
+      <body className="min-h-full flex flex-col bg-background text-foreground selection:bg-violet-200 selection:text-violet-950">
         <AppPreferencesProvider>
           <PwaRegister />
           {children}

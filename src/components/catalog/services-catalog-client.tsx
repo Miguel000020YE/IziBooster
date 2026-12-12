@@ -63,10 +63,10 @@ export function ServicesCatalogClient({
           <button
             type="button"
             onClick={() => setPlatformFilter("all")}
-            className={`cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
+            className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${
               platformFilter === "all"
-                ? "border-violet-400/60 bg-gradient-to-b from-violet-500 to-purple-700 text-white shadow-[0_3px_0_0_#4c1d95,0_8px_18px_-4px_rgba(139,92,246,0.6)] -translate-y-0.5"
-                : "border-violet-500/20 bg-[#120e24] text-violet-100/80 hover:-translate-y-0.5 hover:border-violet-400/50 hover:text-white active:translate-y-0.5"
+                ? "border-violet-600 bg-violet-600 text-white shadow-xs"
+                : "border-violet-200 bg-white text-[#4b4466] hover:border-violet-400 hover:bg-violet-50 hover:text-violet-800"
             }`}
           >
             {isEn ? "All platforms" : "Toutes"} ({services.length})
@@ -79,10 +79,10 @@ export function ServicesCatalogClient({
                 key={p.id}
                 type="button"
                 onClick={() => setPlatformFilter(p.id)}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${
                   active
-                    ? "border-violet-400/60 bg-gradient-to-b from-violet-500 to-purple-700 text-white shadow-[0_3px_0_0_#4c1d95,0_8px_18px_-4px_rgba(139,92,246,0.6)] -translate-y-0.5"
-                    : "border-violet-500/20 bg-[#120e24] text-violet-100/80 hover:-translate-y-0.5 hover:border-violet-400/50 hover:text-white active:translate-y-0.5"
+                    ? "border-violet-600 bg-violet-600 text-white shadow-xs"
+                    : "border-violet-200 bg-white text-[#4b4466] hover:border-violet-400 hover:bg-violet-50 hover:text-violet-800"
                 }`}
               >
                 <PlatformIcon platform={p.id} className="size-3.5" />
@@ -161,7 +161,7 @@ export function ServicesCatalogClient({
                     </div>
                     <Link
                       href={`/?platform=${svc.platform}&service=${svc.id}#commander`}
-                      className="btn-shimmer inline-flex h-9 items-center gap-1.5 rounded-xl border border-violet-400/40 bg-gradient-to-b from-violet-500 to-purple-700 px-3.5 text-xs font-semibold text-white shadow-[0_3px_0_0_#4c1d95,0_8px_18px_-4px_rgba(139,92,246,0.55)] transition-all hover:-translate-y-0.5 active:translate-y-0.5"
+                      className="btn-shimmer inline-flex h-9 items-center gap-1.5 rounded-full bg-violet-600 px-4 text-xs font-semibold text-white shadow-sm shadow-violet-600/25 transition-all hover:bg-violet-700"
                     >
                       {isEn ? "Order" : "Commander"}
                       <ArrowRight className="size-3.5" />

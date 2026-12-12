@@ -48,40 +48,39 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root,
-.dark {
-  --background: #06050b;
-  --foreground: #f6f4ff;
-  --card: #0e0b1a;
-  --card-foreground: #f6f4ff;
-  --popover: #110d20;
-  --popover-foreground: #f6f4ff;
-  --primary: #8b5cf6;
+:root {
+  --background: #ffffff;
+  --foreground: #120d26;
+  --card: #ffffff;
+  --card-foreground: #120d26;
+  --popover: #ffffff;
+  --popover-foreground: #120d26;
+  --primary: #7c3aed;
   --primary-foreground: #ffffff;
-  --secondary: #18122d;
-  --secondary-foreground: #ede9fe;
-  --muted: #141024;
-  --muted-foreground: #a69ec9;
-  --accent: #241945;
-  --accent-foreground: #f5f3ff;
-  --destructive: #ef4444;
-  --border: rgba(139, 92, 246, 0.22);
-  --input: rgba(139, 92, 246, 0.28);
-  --ring: #a855f7;
-  --chart-1: #a855f7;
+  --secondary: #f5f2ff;
+  --secondary-foreground: #3b2678;
+  --muted: #f7f5fc;
+  --muted-foreground: #625b7a;
+  --accent: #ede9fe;
+  --accent-foreground: #4c1d95;
+  --destructive: #dc2626;
+  --border: rgba(124, 58, 237, 0.16);
+  --input: rgba(124, 58, 237, 0.24);
+  --ring: #7c3aed;
+  --chart-1: #7c3aed;
   --chart-2: #8b5cf6;
   --chart-3: #6366f1;
   --chart-4: #ec4899;
   --chart-5: #10b981;
-  --radius: 0.75rem;
-  --sidebar: #0b0816;
-  --sidebar-foreground: #f6f4ff;
-  --sidebar-primary: #8b5cf6;
+  --radius: 0.85rem;
+  --sidebar: #faf9ff;
+  --sidebar-foreground: #120d26;
+  --sidebar-primary: #7c3aed;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #1a1430;
-  --sidebar-accent-foreground: #f5f3ff;
-  --sidebar-border: rgba(139, 92, 246, 0.2);
-  --sidebar-ring: #a855f7;
+  --sidebar-accent: #f3efff;
+  --sidebar-accent-foreground: #3b2678;
+  --sidebar-border: rgba(124, 58, 237, 0.15);
+  --sidebar-ring: #7c3aed;
 }
 
 @keyframes shimmer-sweep {
@@ -99,19 +98,7 @@
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-8px);
-  }
-}
-
-@keyframes glow-pulse {
-  0%,
-  100% {
-    opacity: 0.55;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.85;
-    transform: scale(1.06);
+    transform: translateY(-5px);
   }
 }
 
@@ -121,47 +108,41 @@
   }
   body {
     @apply bg-background text-foreground;
+    background-color: #ffffff;
     background-image:
-      radial-gradient(ellipse 80% 50% at 50% -12%, rgba(139, 92, 246, 0.28), transparent 70%),
-      radial-gradient(ellipse 50% 35% at 88% 18%, rgba(168, 85, 247, 0.16), transparent 65%),
-      radial-gradient(ellipse 45% 30% at 12% 75%, rgba(99, 102, 241, 0.1), transparent 70%),
-      linear-gradient(rgba(139, 92, 246, 0.045) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(139, 92, 246, 0.045) 1px, transparent 1px);
-    background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+      radial-gradient(ellipse 80% 45% at 50% -10%, rgba(124, 58, 237, 0.09), transparent 70%),
+      radial-gradient(ellipse 45% 30% at 88% 15%, rgba(168, 85, 247, 0.06), transparent 65%),
+      linear-gradient(rgba(124, 58, 237, 0.065) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124, 58, 237, 0.065) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
     background-attachment: fixed;
   }
   html {
     @apply font-sans scroll-smooth;
-    color-scheme: dark;
+    color-scheme: light;
   }
   input[type="range"] {
-    accent-color: #8b5cf6;
+    accent-color: #7c3aed;
   }
 }
 
 .card-3d {
-  background: linear-gradient(
-    165deg,
-    rgba(24, 18, 46, 0.92) 0%,
-    rgba(11, 8, 22, 0.96) 100%
-  );
-  border: 1px solid rgba(167, 139, 250, 0.22);
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(124, 58, 237, 0.16);
   box-shadow:
-    0 20px 45px -18px rgba(0, 0, 0, 0.85),
-    0 0 28px -10px rgba(139, 92, 246, 0.25),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.28s ease;
+    0 12px 32px -18px rgba(91, 33, 182, 0.18),
+    0 1px 3px rgba(18, 13, 38, 0.04);
+  transition: transform 0.22s ease,
+    box-shadow 0.22s ease,
+    border-color 0.22s ease;
 }
 
 .card-3d-hover:hover {
-  transform: translateY(-4px);
-  border-color: rgba(168, 85, 247, 0.5);
+  transform: translateY(-2px);
+  border-color: rgba(124, 58, 237, 0.45);
   box-shadow:
-    0 28px 55px -18px rgba(0, 0, 0, 0.9),
-    0 0 36px -6px rgba(139, 92, 246, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    0 16px 36px -16px rgba(124, 58, 237, 0.22),
+    0 0 0 1px rgba(124, 58, 237, 0.12);
 }
 
 .btn-shimmer {
@@ -177,7 +158,7 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.32) 50%,
+    rgba(255, 255, 255, 0.28) 50%,
     transparent 100%
   );
   transform: translateX(-140%) skewX(-20deg);
@@ -185,27 +166,9 @@
 }
 
 .btn-shimmer:hover::after {
-  animation: shimmer-sweep 0.75s ease-out forwards;
+  animation: shimmer-sweep 0.7s ease-out forwards;
 }
 
 .animate-float-3d {
   animation: float-3d 5s ease-in-out infinite;
-}
-
-.animate-glow-pulse {
-  animation: glow-pulse 6s ease-in-out infinite;
-}
-
-.perspective-3d {
-  perspective: 1200px;
-}
-
-.tilt-3d-card {
-  transform: rotateY(-10deg) rotateX(6deg);
-  transform-style: preserve-3d;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.perspective-3d:hover .tilt-3d-card {
-  transform: rotateY(-2deg) rotateX(1deg) translateY(-4px);
 }

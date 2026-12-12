@@ -60,28 +60,28 @@ export function Navbar({
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-violet-500/20 bg-[#070510]/85 backdrop-blur-xl shadow-[0_8px_30px_rgba(0,0,0,0.5)]">
+    <header className="sticky top-0 z-40 border-b border-violet-200/70 bg-white/90 backdrop-blur-xl shadow-[0_4px_20px_-10px_rgba(124,58,237,0.12)]">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
         <Link href="/" className="group flex items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-xl border border-violet-400/40 bg-gradient-to-br from-violet-500 via-violet-600 to-purple-800 text-white shadow-[0_4px_0_0_#4c1d95,0_8px_20px_-4px_rgba(139,92,246,0.65)] transition-transform duration-200 group-hover:-translate-y-0.5">
-            <Rocket className="size-5" />
+          <div className="flex size-9 items-center justify-center rounded-xl bg-violet-600 text-white shadow-sm shadow-violet-600/30 transition-transform duration-150 group-hover:scale-105">
+            <Rocket className="size-4.5" />
           </div>
           <div className="flex flex-col">
-            <span className="bg-gradient-to-r from-white to-violet-200 bg-clip-text text-base font-bold leading-none tracking-tight text-transparent sm:text-lg">
-              IziBooster
+            <span className="text-base font-extrabold leading-none tracking-tight text-[#120d26] sm:text-lg">
+              Izi<span className="text-violet-600">Booster</span>
             </span>
-            <span className="text-[11px] text-violet-300/75">
+            <span className="text-[11px] font-medium text-[#625b7a]">
               {locale === "fr" ? "SMM Panel Afrique" : "West Africa SMM"}
             </span>
           </div>
         </Link>
 
-        <nav className="hidden items-center gap-5 whitespace-nowrap text-sm font-medium text-muted-foreground lg:flex">
+        <nav className="hidden items-center gap-6 whitespace-nowrap text-sm font-medium text-[#5b5478] lg:flex">
           {navLinks.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="transition-colors hover:text-violet-300"
+              className="transition-colors hover:text-violet-700"
             >
               {item.label}
             </Link>
@@ -89,9 +89,9 @@ export function Navbar({
           {isAdmin && (
             <Link
               href="/admin"
-              className="inline-flex items-center gap-1 rounded-full border border-violet-500/40 bg-violet-500/15 px-2.5 py-0.5 text-xs font-semibold text-violet-200 transition-all hover:bg-violet-500/25"
+              className="inline-flex items-center gap-1 rounded-full border border-violet-300 bg-violet-50 px-2.5 py-0.5 text-xs font-semibold text-violet-700 transition-colors hover:bg-violet-100"
             >
-              <ShieldCheck className="size-3.5 text-violet-400" />
+              <ShieldCheck className="size-3.5 text-violet-600" />
               Admin
             </Link>
           )}
@@ -101,23 +101,23 @@ export function Navbar({
           {isAdmin && (
             <Link
               href="/admin"
-              className="inline-flex items-center gap-1 rounded-xl border border-violet-500/40 bg-violet-500/15 px-2 py-1.5 text-xs font-semibold text-violet-200 transition-all hover:bg-violet-500/25 lg:hidden"
+              className="inline-flex items-center gap-1 rounded-full border border-violet-300 bg-violet-50 px-2.5 py-1.5 text-xs font-semibold text-violet-700 transition-colors hover:bg-violet-100 lg:hidden"
               title="Accéder au panel Admin"
               aria-label="Accéder au panel Admin"
             >
-              <ShieldCheck className="size-3.5 text-violet-400" />
+              <ShieldCheck className="size-3.5 text-violet-600" />
               <span className="hidden sm:inline">Admin</span>
             </Link>
           )}
 
-          <div className="flex items-center rounded-xl border border-violet-500/25 bg-[#120e24] p-0.5 text-[11px] font-semibold shadow-inner sm:text-xs">
+          <div className="flex items-center rounded-full border border-violet-200 bg-[#f5f2ff] p-0.5 text-[11px] font-semibold sm:text-xs">
             <button
               type="button"
               onClick={() => setCurrency("XOF")}
-              className={`cursor-pointer rounded-lg px-2 py-1 transition-all sm:px-2.5 ${
+              className={`cursor-pointer rounded-full px-2.5 py-1 transition-all ${
                 currency === "XOF"
-                  ? "bg-gradient-to-b from-violet-500 to-purple-700 text-white shadow-[0_2px_10px_rgba(139,92,246,0.5)]"
-                  : "text-muted-foreground hover:text-violet-200"
+                  ? "bg-violet-600 text-white shadow-xs"
+                  : "text-[#625b7a] hover:text-violet-700"
               }`}
             >
               FCFA
@@ -125,10 +125,10 @@ export function Navbar({
             <button
               type="button"
               onClick={() => setCurrency("USD")}
-              className={`cursor-pointer rounded-lg px-2 py-1 transition-all sm:px-2.5 ${
+              className={`cursor-pointer rounded-full px-2.5 py-1 transition-all ${
                 currency === "USD"
-                  ? "bg-gradient-to-b from-violet-500 to-purple-700 text-white shadow-[0_2px_10px_rgba(139,92,246,0.5)]"
-                  : "text-muted-foreground hover:text-violet-200"
+                  ? "bg-violet-600 text-white shadow-xs"
+                  : "text-[#625b7a] hover:text-violet-700"
               }`}
             >
               USD
@@ -138,7 +138,7 @@ export function Navbar({
           <button
             type="button"
             onClick={() => setLocale(locale === "fr" ? "en" : "fr")}
-            className="hidden cursor-pointer rounded-xl border border-violet-500/25 bg-[#120e24] px-2.5 py-1.5 text-xs font-semibold uppercase text-violet-200 transition-all hover:-translate-y-0.5 hover:border-violet-400/60 sm:inline-flex"
+            className="hidden cursor-pointer rounded-full border border-violet-200 bg-white px-2.5 py-1.5 text-xs font-semibold uppercase text-[#4b4466] transition-colors hover:border-violet-400 hover:text-violet-700 sm:inline-flex"
             title="Changer de langue"
           >
             {locale}
@@ -147,11 +147,11 @@ export function Navbar({
           {userEmail ? (
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-violet-400/35 bg-[#15102a] px-2.5 py-1.5 text-xs font-semibold text-violet-100 shadow-[0_3px_0_0_#2e1b5b,0_8px_18px_-6px_rgba(139,92,246,0.45)] transition-all hover:-translate-y-0.5 hover:border-violet-400/70 active:translate-y-0.5 sm:gap-2 sm:px-3"
+              className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#120d26] shadow-xs transition-all hover:border-violet-400 hover:bg-violet-50/50 sm:gap-2"
             >
-              <Wallet className="size-3.5 text-emerald-400" />
+              <Wallet className="size-3.5 text-emerald-600" />
               <span>{formatMoney(displayBalance, currency)}</span>
-              <Badge className="hidden border-violet-400/40 bg-violet-500/20 text-violet-200 sm:inline-flex">
+              <Badge className="hidden border-violet-200 bg-violet-50 text-violet-700 sm:inline-flex">
                 <LayoutDashboard className="mr-1 size-3" />
                 Compte
               </Badge>
@@ -159,7 +159,7 @@ export function Navbar({
           ) : (
             <Link
               href="/connexion"
-              className="btn-shimmer inline-flex h-9 items-center gap-1.5 rounded-xl border border-violet-400/40 bg-gradient-to-b from-violet-500 to-purple-700 px-3 text-xs font-semibold text-white shadow-[0_4px_0_0_#4c1d95,0_10px_22px_-6px_rgba(139,92,246,0.6)] transition-all hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-[0_1px_0_0_#4c1d95] sm:px-3.5"
+              className="btn-shimmer inline-flex h-9 items-center gap-1.5 rounded-full bg-violet-600 px-3.5 text-xs font-semibold text-white shadow-sm shadow-violet-600/25 transition-all hover:bg-violet-700 sm:px-4"
             >
               <LogIn className="size-3.5" />
               <span className="hidden xs:inline sm:inline">
@@ -171,7 +171,7 @@ export function Navbar({
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex size-9 items-center justify-center rounded-xl border border-violet-500/25 bg-[#120e24] text-violet-200 transition-colors hover:border-violet-400/60 lg:hidden"
+            className="inline-flex size-9 items-center justify-center rounded-full border border-violet-200 bg-white text-[#3b2678] transition-colors hover:border-violet-400 hover:bg-violet-50 lg:hidden"
             aria-label={mobileOpen ? "Fermer le menu" : "Ouvrir le menu"}
             aria-expanded={mobileOpen}
           >
@@ -182,7 +182,7 @@ export function Navbar({
 
       {/* Menu mobile déroulant */}
       {mobileOpen && (
-        <div className="border-t border-violet-500/20 bg-[#090614]/95 px-4 py-4 backdrop-blur-xl lg:hidden">
+        <div className="border-t border-violet-100 bg-white/95 px-4 py-4 backdrop-blur-xl lg:hidden">
           <nav className="grid gap-1.5">
             {navLinks.map((item) => {
               const Icon = item.icon;
@@ -191,9 +191,9 @@ export function Navbar({
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-2.5 rounded-xl border border-transparent px-3 py-2.5 text-sm font-medium text-violet-100/90 transition-colors hover:border-violet-500/30 hover:bg-violet-500/10"
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-[#120d26] transition-colors hover:bg-violet-50 hover:text-violet-700"
                 >
-                  <Icon className="size-4 text-violet-400" />
+                  <Icon className="size-4 text-violet-600" />
                   {item.label}
                 </Link>
               );
@@ -202,9 +202,9 @@ export function Navbar({
               <Link
                 href="/admin"
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-2.5 rounded-xl border border-violet-500/35 bg-violet-500/15 px-3 py-2.5 text-sm font-semibold text-violet-200"
+                className="flex items-center gap-2.5 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-sm font-semibold text-violet-800"
               >
-                <ShieldCheck className="size-4 text-violet-400" />
+                <ShieldCheck className="size-4 text-violet-600" />
                 Panel Admin
               </Link>
             )}
@@ -214,10 +214,10 @@ export function Navbar({
                 setLocale(locale === "fr" ? "en" : "fr");
                 setMobileOpen(false);
               }}
-              className="flex items-center justify-between rounded-xl border border-violet-500/20 bg-[#120e24] px-3 py-2 text-xs font-semibold text-violet-200 sm:hidden"
+              className="flex items-center justify-between rounded-xl border border-violet-200 bg-[#faf8ff] px-3 py-2 text-xs font-semibold text-[#3b2678] sm:hidden"
             >
               <span className="inline-flex items-center gap-2">
-                <Globe className="size-3.5 text-violet-400" />
+                <Globe className="size-3.5 text-violet-600" />
                 {locale === "fr" ? "Langue" : "Language"}
               </span>
               <span className="uppercase">{locale === "fr" ? "Français" : "English"}</span>
