@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import {
+  Activity,
   ArrowRight,
   CheckCircle2,
   CreditCard,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   TrendingUp,
   Users,
@@ -12,6 +14,7 @@ import {
   Zap,
 } from "lucide-react";
 import { Footer } from "@/components/footer";
+import { PlatformIcon } from "@/components/icons/platform-icon";
 import { Navbar } from "@/components/navbar";
 import { NavbarServer } from "@/components/navbar-server";
 import { ExpressOrderFunnel } from "@/components/order/express-order-funnel";
@@ -29,7 +32,7 @@ import {
   SEO_SERVICE_PAGES,
   type PublicService,
 } from "@/lib/catalog/fallback-services";
-import { PAYMENT_METHODS } from "@/lib/constants/platforms";
+import { PAYMENT_METHODS, SMM_PLATFORMS } from "@/lib/constants/platforms";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import type { SmmPlatform } from "@/types/database";
@@ -113,14 +116,14 @@ export default function HomePage({
                 Panel SMM N°1 en Afrique de l&apos;Ouest • FCFA &amp; USD
               </Badge>
 
-              <h1 className="bg-gradient-to-br from-white via-violet-100 to-violet-400 bg-clip-text text-3xl font-extrabold tracking-tight text-transparent sm:text-5xl sm:leading-[1.1]">
+              <h1 className="bg-gradient-to-br from-white via-violet-100 to-violet-400 bg-clip-text text-3xl font-extrabold tracking-tight text-transparent sm:text-5xl sm:leading-[1.08]">
                 Boostez vos réseaux sociaux en 1 clic avec Mobile Money
               </h1>
 
-              <p className="max-w-xl text-base text-violet-100/75 sm:text-lg">
+              <p className="max-w-xl text-base leading-relaxed text-violet-100/75 sm:text-lg">
                 Followers, Likes, Vues et Membres sur TikTok, Instagram, Facebook,
-                YouTube, Telegram et WhatsApp. Recharge instantanée par Wave,
-                Orange Money, MTN MoMo et Moov.
+                YouTube, Telegram et WhatsApp. Recharge instantanée et sécurisée par
+                Wave, Orange Money, MTN MoMo, Moov et Carte via FeexPay.
               </p>
 
               {/* Boutons CTA 3D animés */}
@@ -151,27 +154,30 @@ export default function HomePage({
                     {m.label}
                   </Badge>
                 ))}
+                <Badge className="border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-300">
+                  Propulsé par FeexPay
+                </Badge>
               </div>
 
               <div className="grid w-full gap-3 border-t border-violet-500/20 pt-4 sm:grid-cols-3">
-                <div className="flex items-center gap-2 text-xs font-medium text-violet-200/80">
+                <div className="flex items-center gap-2 text-xs font-medium text-violet-200/85">
                   <CheckCircle2 className="size-4 shrink-0 text-emerald-400" />
                   Démarrage dès 2 min
                 </div>
-                <div className="flex items-center gap-2 text-xs font-medium text-violet-200/80">
+                <div className="flex items-center gap-2 text-xs font-medium text-violet-200/85">
                   <CheckCircle2 className="size-4 shrink-0 text-emerald-400" />
                   Remboursement auto
                 </div>
-                <div className="flex items-center gap-2 text-xs font-medium text-violet-200/80">
+                <div className="flex items-center gap-2 text-xs font-medium text-violet-200/85">
                   <CheckCircle2 className="size-4 shrink-0 text-emerald-400" />
                   7% parrainage à vie
                 </div>
               </div>
             </div>
 
-            {/* Vitrine Carte 3D flottante */}
-            <div className="perspective-3d hidden lg:block">
-              <div className="tilt-3d-card relative mx-auto max-w-sm space-y-4">
+            {/* Vitrine Carte 3D flottante (responsive) */}
+            <div className="perspective-3d">
+              <div className="lg:tilt-3d-card relative mx-auto max-w-sm space-y-4">
                 <div className="card-3d animate-float-3d rounded-2xl border border-violet-400/35 p-5">
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-300">
@@ -179,7 +185,7 @@ export default function HomePage({
                       Portefeuille IziBooster
                     </span>
                     <Badge className="border-emerald-400/30 bg-emerald-500/15 text-emerald-300">
-                      Wave / OM
+                      FeexPay Live
                     </Badge>
                   </div>
                   <p className="mt-3 bg-gradient-to-r from-white to-violet-300 bg-clip-text text-3xl font-extrabold text-transparent">
@@ -191,7 +197,8 @@ export default function HomePage({
 
                   <div className="mt-5 space-y-2.5 rounded-xl border border-violet-500/25 bg-[#090612]/90 p-3.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-white">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-white">
+                        <PlatformIcon platform="tiktok" className="size-3.5 text-violet-300" />
                         TikTok Followers HQ
                       </span>
                       <span className="inline-flex items-center gap-1 font-semibold text-emerald-400">
@@ -202,9 +209,20 @@ export default function HomePage({
                     <div className="h-2 w-full overflow-hidden rounded-full bg-violet-950">
                       <div className="h-full w-[84%] rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 shadow-[0_0_12px_rgba(168,85,247,0.9)]" />
                     </div>
-                    <p className="text-[11px] text-violet-300/70">
+                    <p className="text-[11px] text-violet-300/75">
                       +2 100 / 2 500 livrés automatiquement
                     </p>
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between gap-1.5 rounded-xl border border-violet-500/15 bg-[#0c0818]/80 px-3 py-2">
+                    <span className="text-[11px] text-muted-foreground">
+                      Réseaux supportés
+                    </span>
+                    <div className="flex items-center gap-1.5 text-violet-300">
+                      {SMM_PLATFORMS.slice(0, 6).map((p) => (
+                        <PlatformIcon key={p.id} platform={p.id} className="size-3.5" />
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -228,41 +246,59 @@ export default function HomePage({
 
         {/* Comment ça marche en 3 étapes */}
         <section className="space-y-5">
-          <h2 className="bg-gradient-to-r from-white to-violet-300 bg-clip-text text-2xl font-bold tracking-tight text-transparent">
-            Comment ça marche en 3 étapes ?
-          </h2>
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className="bg-gradient-to-r from-white to-violet-300 bg-clip-text text-2xl font-bold tracking-tight text-transparent">
+                Comment ça marche en 3 étapes ?
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Lancez votre première campagne en moins d&apos;une minute.
+              </p>
+            </div>
+          </div>
           <div className="grid gap-4 md:grid-cols-3">
             {[
               {
                 num: "01",
+                icon: Zap,
                 title: "Choisissez votre service",
                 desc: "Sélectionnez votre réseau social, collez votre lien public et ajustez la quantité.",
               },
               {
                 num: "02",
-                title: "Rechargez par Mobile Money",
+                icon: Smartphone,
+                title: "Rechargez via FeexPay",
                 desc: "Wave, Orange Money, MTN MoMo, Moov Money ou Carte en FCFA (XOF) et USD.",
               },
               {
                 num: "03",
+                icon: Activity,
                 title: "Suivez en temps réel",
                 desc: "Livraison automatisée 24/7 avec barre de progression et garantie Refill.",
               },
-            ].map((step) => (
-              <Card key={step.num} className="card-3d-hover">
-                <CardHeader className="pb-2">
-                  <span className="inline-flex w-fit rounded-lg border border-violet-500/40 bg-violet-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-widest text-violet-300">
-                    Étape {step.num}
-                  </span>
-                  <CardTitle className="pt-1 text-base text-white">
-                    {step.title}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="text-sm text-muted-foreground">
-                  {step.desc}
-                </CardContent>
-              </Card>
-            ))}
+            ].map((step) => {
+              const Icon = step.icon;
+              return (
+                <Card key={step.num} className="card-3d-hover">
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex w-fit rounded-lg border border-violet-500/40 bg-violet-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-widest text-violet-300">
+                        Étape {step.num}
+                      </span>
+                      <span className="flex size-8 items-center justify-center rounded-xl border border-violet-400/25 bg-violet-500/10 text-violet-300">
+                        <Icon className="size-4" />
+                      </span>
+                    </div>
+                    <CardTitle className="pt-2 text-base text-white">
+                      {step.title}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="text-sm leading-relaxed text-muted-foreground">
+                    {step.desc}
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         </section>
 
@@ -270,31 +306,35 @@ export default function HomePage({
         <section className="grid gap-4 md:grid-cols-3">
           <Card className="card-3d-hover">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base text-white">
-                <CreditCard className="size-4 text-violet-400" />
+              <div className="mb-1 flex size-9 items-center justify-center rounded-xl border border-violet-400/30 bg-violet-500/15 text-violet-300">
+                <CreditCard className="size-4" />
+              </div>
+              <CardTitle className="text-base text-white">
                 Wallet Mobile Money
               </CardTitle>
               <CardDescription>
                 Crédit instantané en FCFA (XOF) ou USD.
               </CardDescription>
             </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">
-              Payez par Wave, Orange Money, MTN MoMo, Moov ou carte bancaire.
+            <CardContent className="text-sm leading-relaxed text-muted-foreground">
+              Payez par Wave, Orange Money, MTN MoMo, Moov ou carte bancaire avec FeexPay.
               Vos fonds restent disponibles pour commander en 1 clic.
             </CardContent>
           </Card>
 
           <Card className="card-3d-hover">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base text-white">
-                <ShieldCheck className="size-4 text-violet-400" />
+              <div className="mb-1 flex size-9 items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-500/15 text-emerald-300">
+                <ShieldCheck className="size-4" />
+              </div>
+              <CardTitle className="text-base text-white">
                 Remboursement &amp; Refill auto
               </CardTitle>
               <CardDescription>
                 Protection complète sur chaque commande.
               </CardDescription>
             </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">
+            <CardContent className="text-sm leading-relaxed text-muted-foreground">
               Toute commande annulée ou partielle est automatiquement remboursée
               sur votre solde. Bouton Refill en 1 clic sur les services garantis.
             </CardContent>
@@ -302,15 +342,17 @@ export default function HomePage({
 
           <Card className="card-3d-hover">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base text-white">
-                <Users className="size-4 text-violet-400" />
+              <div className="mb-1 flex size-9 items-center justify-center rounded-xl border border-fuchsia-400/30 bg-fuchsia-500/15 text-fuchsia-300">
+                <Users className="size-4" />
+              </div>
+              <CardTitle className="text-base text-white">
                 Affiliation 7% à vie
               </CardTitle>
               <CardDescription>
                 Gagnez des commissions sur vos filleuls.
               </CardDescription>
             </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">
+            <CardContent className="text-sm leading-relaxed text-muted-foreground">
               Partagez votre lien de parrainage unique et recevez 7% de chaque
               recharge effectuée par vos filleuls directement dans votre wallet.
             </CardContent>
@@ -319,7 +361,7 @@ export default function HomePage({
 
         {/* Pages Services SEO populaires */}
         <section className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="bg-gradient-to-r from-white to-violet-300 bg-clip-text text-2xl font-bold tracking-tight text-transparent">
                 Nos services les plus demandés
@@ -330,7 +372,7 @@ export default function HomePage({
             </div>
             <Link
               href="/tarifs"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-violet-400 hover:text-violet-300 hover:underline"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-violet-500/30 bg-violet-500/10 px-3 py-1.5 text-sm font-semibold text-violet-300 transition-colors hover:bg-violet-500/20 hover:text-white"
             >
               <Zap className="size-4" />
               Tout le catalogue
@@ -342,16 +384,20 @@ export default function HomePage({
               <Link
                 key={page.slug}
                 href={`/services/${page.platform}/${page.slug}`}
-                className="card-3d card-3d-hover group rounded-2xl p-4"
+                className="card-3d card-3d-hover group flex flex-col justify-between rounded-2xl p-4"
               >
-                <Badge className="mb-2 border border-violet-500/35 bg-violet-500/15 uppercase text-violet-200">
-                  {page.platform}
-                </Badge>
-                <p className="font-semibold leading-snug text-white group-hover:text-violet-300">
-                  {page.metaTitle}
-                </p>
-                <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground group-hover:text-violet-200">
-                  Commander <ArrowRight className="size-3" />
+                <div>
+                  <Badge className="mb-2.5 gap-1.5 border border-violet-500/35 bg-violet-500/15 uppercase text-violet-200">
+                    <PlatformIcon platform={page.platform} className="size-3" />
+                    {page.platform}
+                  </Badge>
+                  <p className="font-semibold leading-snug text-white transition-colors group-hover:text-violet-300">
+                    {page.metaTitle.split("|")[0].trim()}
+                  </p>
+                </div>
+                <span className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors group-hover:text-violet-200">
+                  Commander
+                  <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
                 </span>
               </Link>
             ))}

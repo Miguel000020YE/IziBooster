@@ -387,8 +387,11 @@ export function ExpressOrderFunnel({
         <form onSubmit={handleOrderSubmit} className="space-y-6">
           {/* Étape 1 : Choix de la plateforme */}
           <div className="space-y-2.5">
-            <Label className="text-xs font-semibold uppercase tracking-wider text-violet-300/80">
-              {isEn ? "1. Choose platform" : "1. Choisissez la plateforme"}
+            <Label className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-violet-200">
+              <span className="inline-flex size-5 items-center justify-center rounded-full bg-violet-500/25 text-[11px] font-bold text-violet-300 ring-1 ring-violet-400/40">
+                1
+              </span>
+              {isEn ? "Choose platform" : "Choisissez la plateforme"}
             </Label>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
               {SMM_PLATFORMS.map((platform) => {
@@ -416,15 +419,18 @@ export function ExpressOrderFunnel({
           <div className="space-y-2.5">
             <Label
               htmlFor="service-select"
-              className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+              className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-violet-200"
             >
-              {isEn ? "2. Select service" : "2. Sélectionnez le service"}
+              <span className="inline-flex size-5 items-center justify-center rounded-full bg-violet-500/25 text-[11px] font-bold text-violet-300 ring-1 ring-violet-400/40">
+                2
+              </span>
+              {isEn ? "Select service" : "Sélectionnez le service"}
             </Label>
             <select
               id="service-select"
               value={selectedService?.id ?? ""}
               onChange={(e) => handleServiceChange(e.target.value)}
-              className="flex h-11 w-full rounded-lg border border-input bg-background px-3 text-sm font-medium shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="flex h-11 w-full rounded-xl border border-violet-500/30 bg-[#120e24] px-3.5 text-sm font-medium text-white shadow-xs outline-none transition-colors focus-visible:border-violet-400 focus-visible:ring-3 focus-visible:ring-violet-500/30"
             >
               {platformServices.map((svc) => (
                 <option key={svc.id} value={svc.id}>
@@ -464,11 +470,14 @@ export function ExpressOrderFunnel({
             <div className="flex items-center justify-between">
               <Label
                 htmlFor="target-url"
-                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-violet-200"
               >
+                <span className="inline-flex size-5 items-center justify-center rounded-full bg-violet-500/25 text-[11px] font-bold text-violet-300 ring-1 ring-violet-400/40">
+                  3
+                </span>
                 {isEn
-                  ? "3. Profile or post link"
-                  : "3. Lien de votre profil ou publication"}
+                  ? "Profile or post link"
+                  : "Lien de votre profil ou publication"}
               </Label>
               {linkValidation.touched && (
                 <span
@@ -525,9 +534,12 @@ export function ExpressOrderFunnel({
               <div className="flex items-center justify-between">
                 <Label
                   htmlFor="quantity-input"
-                  className="text-xs font-semibold uppercase tracking-wider text-violet-300/80"
+                  className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-violet-200"
                 >
-                  {isEn ? "4. Quantity" : "4. Quantité"} ({minQ.toLocaleString("fr-FR")} –{" "}
+                  <span className="inline-flex size-5 items-center justify-center rounded-full bg-violet-500/25 text-[11px] font-bold text-violet-300 ring-1 ring-violet-400/40">
+                    4
+                  </span>
+                  {isEn ? "Quantity" : "Quantité"} ({minQ.toLocaleString("fr-FR")} –{" "}
                   {maxQ.toLocaleString("fr-FR")})
                 </Label>
               </div>
