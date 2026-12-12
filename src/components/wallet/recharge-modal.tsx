@@ -2,7 +2,15 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, CreditCard, Loader2, Wallet } from "lucide-react";
+import {
+  CheckCircle2,
+  CreditCard,
+  Loader2,
+  Phone,
+  RefreshCw,
+  Smartphone,
+  Wallet,
+} from "lucide-react";
 import { useAppPreferences } from "@/components/providers/app-preferences";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,6 +33,26 @@ interface RechargeModalProps {
 const PRESETS_XOF = [2000, 5000, 10000, 25000];
 const PRESETS_USD = [5, 10, 25, 50];
 
+const COUNTRY_CODES = [
+  { code: "229", label: "BJ (+229)" },
+  { code: "225", label: "CI (+225)" },
+  { code: "221", label: "SN (+221)" },
+  { code: "228", label: "TG (+228)" },
+  { code: "226", label: "BF (+226)" },
+  { code: "223", label: "ML (+223)" },
+  { code: "242", label: "CG (+242)" },
+  { code: "", label: "Autre" },
+] as const;
+
+function buildFullPhone(countryCode: string, rawInput: string): string {
+  const digits = rawInput.replace(/\D/g, "");
+  if (!digits) return "";
+  if (!countryCode || digits.startsWith(countryCode)) {
+    return digits;
+  }
+  return `${countryCode}${digits}`;
+}
+
 export function RechargeModal({
   open,
   onOpenChange,
@@ -38,40 +66,144 @@ export function RechargeModal({
     defaultAmount ?? (currency === "USD" ? 10 : 5000)
   );
   const [paymentMethod, setPaymentMethod] = React.useState<string>("wave");
+  const [countryCode, setCountryCode] = React.useState<string>("229");
+  const [phoneInput, setPhoneInput] = React.useState<string>("");
   const [loading, setLoading] = React.useState(false);
+  const [checkingStatus, setCheckingStatus] = React.useState(false);
   const [sandboxRef, setSandboxRef] = React.useState<string | null>(null);
+  const [pendingRef, setPendingRef] = React.useState<string | null>(null);
+  const [completedSuccess, setCompletedSuccess] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+
+  const isCardMethod = paymentMethod === "card";
+
+  const checkPendingStatus = React.useCallback(
+    async (reference: string) => {
+      setCheckingStatus(true);
+      try {
+        const res = await fetch(
+          `/api/wallet/deposit/status?reference=${encodeURIComponent(reference)}`,
+          { cache: "no-store" }
+        );
+        const data = (await res.json()) as {
+          status?: "pending" | "completed" | "failed";
+          reason?: string | null;
+        };
+
+        if (data.status === "completed") {
+          setPendingRef(null);
+          setCompletedSuccess(true);
+          router.refresh();
+        } else if (data.status === "failed") {
+          setPendingRef(null);
+          setError(
+            data.reason
+              ? `Paiement échoué (${data.reason}).`
+              : "Le paiement n'a pas été validé par l'opérateur."
+          );
+        }
+      } catch {
+        // Ignorer les erreurs réseau ponctuelles pendant le polling
+      } finally {
+        setCheckingStatus(false);
+      }
+    },
+    [router]
+  );
+
+  React.useEffect(() => {
+    if (!open || !pendingRef) return;
+
+    let attempts = 0;
+    const interval = window.setInterval(() => {
+      attempts += 1;
+      if (attempts > 40) {
+        window.clearInterval(interval);
+        return;
+      }
+      void checkPendingStatus(pendingRef);
+    }, 3500);
+
+    return () => window.clearInterval(interval);
+  }, [open, pendingRef, checkPendingStatus]);
+
+  function resetModalState() {
+    setSandboxRef(null);
+    setPendingRef(null);
+    setCompletedSuccess(false);
+    setError(null);
+  }
+
+  function handleClose(nextOpen: boolean) {
+    if (!nextOpen) {
+      resetModalState();
+    }
+    onOpenChange(nextOpen);
+  }
 
   async function handleInitiateDeposit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setSandboxRef(null);
-    setLoading(true);
+    setPendingRef(null);
+    setCompletedSuccess(false);
 
+    const fullPhone = buildFullPhone(countryCode, phoneInput);
+    if (!isCardMethod && fullPhone.length < 8) {
+      setError("Veuillez saisir un numéro Mobile Money valide.");
+      return;
+    }
+
+    setLoading(true);
     try {
       const res = await fetch("/api/wallet/deposit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount, currency, paymentMethod }),
+        body: JSON.stringify({
+          amount,
+          currency,
+          paymentMethod,
+          phoneNumber: fullPhone || undefined,
+        }),
       });
 
       const data = (await res.json()) as {
         reference?: string;
         checkoutUrl?: string;
+        status?: "pending" | "completed" | "failed";
+        gateway?: string;
+        gatewayConfigured?: boolean;
         mode?: "live" | "sandbox";
         error?: string;
       };
 
-      if (!res.ok || !data.checkoutUrl) {
+      if (!res.ok) {
         setError(data.error || "Impossible de démarrer la recharge.");
         return;
       }
 
-      if (data.mode === "sandbox" && data.reference) {
-        setSandboxRef(data.reference);
-      } else {
-        window.location.href = data.checkoutUrl;
+      if (data.status === "completed") {
+        setCompletedSuccess(true);
+        router.refresh();
+        return;
       }
+
+      if (!data.gatewayConfigured && data.mode === "sandbox" && data.reference) {
+        setSandboxRef(data.reference);
+        return;
+      }
+
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+        return;
+      }
+
+      if (data.reference) {
+        setPendingRef(data.reference);
+        return;
+      }
+
+      setError("Réponse de paiement inattendue.");
     } catch {
       setError("Erreur réseau lors de la création du paiement.");
     } finally {
@@ -95,7 +227,7 @@ export function RechargeModal({
         return;
       }
       setSandboxRef(null);
-      onOpenChange(false);
+      setCompletedSuccess(true);
       router.refresh();
     } catch {
       setError("Erreur réseau.");
@@ -105,31 +237,97 @@ export function RechargeModal({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleClose}>
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
           <Wallet className="size-5 text-primary" />
           Recharger mon portefeuille
         </DialogTitle>
         <DialogDescription>
-          Crédit instantané par Wave, Orange Money, MTN MoMo, Moov ou Carte.
+          Paiement sécurisé via FeexPay : Wave, Orange Money, MTN MoMo, Moov ou Carte.
         </DialogDescription>
       </DialogHeader>
 
-      {sandboxRef ? (
+      {completedSuccess ? (
+        <div className="space-y-4">
+          <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm">
+            <p className="flex items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-300">
+              <CheckCircle2 className="size-4" />
+              Portefeuille crédité avec succès !
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Votre solde a été mis à jour ({formatMoney(amount, currency)}).
+            </p>
+          </div>
+          <Button
+            type="button"
+            className="w-full"
+            onClick={() => handleClose(false)}
+          >
+            Fermer et continuer
+          </Button>
+        </div>
+      ) : pendingRef ? (
+        <div className="space-y-4">
+          <div className="rounded-xl border border-violet-500/40 bg-violet-500/10 p-4 text-sm">
+            <p className="flex items-center gap-2 font-semibold text-violet-200">
+              <Smartphone className="size-4 animate-pulse text-violet-400" />
+              Validez le paiement sur votre téléphone
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+              Une demande Mobile Money de{" "}
+              <strong className="text-foreground">
+                {formatMoney(amount, currency)}
+              </strong>{" "}
+              a été envoyée au{" "}
+              <span className="font-mono text-foreground">
+                +{buildFullPhone(countryCode, phoneInput)}
+              </span>
+              . Confirmez avec votre code secret sur votre téléphone.
+            </p>
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              Référence : <span className="font-mono">{pendingRef}</span>
+            </p>
+          </div>
+
+          {error && <p className="text-xs text-destructive">{error}</p>}
+
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              className="flex-1 gap-2"
+              onClick={() => checkPendingStatus(pendingRef)}
+              disabled={checkingStatus}
+            >
+              {checkingStatus ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <RefreshCw className="size-4" />
+              )}
+              Vérifier le paiement
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={resetModalState}
+              disabled={checkingStatus}
+            >
+              Annuler
+            </Button>
+          </div>
+        </div>
+      ) : sandboxRef ? (
         <div className="space-y-4">
           <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm">
             <p className="font-semibold text-emerald-700 dark:text-emerald-300">
-              Mode Sandbox détecté
+              Mode Sandbox local détecté
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Aucune clé FedaPay/CinetPay de production n&apos;est configurée.
+              Aucune clé FeexPay/FedaPay/CinetPay n&apos;est encore renseignée.
               Référence : <span className="font-mono">{sandboxRef}</span>
             </p>
           </div>
-          {error && (
-            <p className="text-xs text-destructive">{error}</p>
-          )}
+          {error && <p className="text-xs text-destructive">{error}</p>}
           <Button
             type="button"
             className="w-full gap-2"
@@ -194,6 +392,42 @@ export function RechargeModal({
               ))}
             </div>
           </div>
+
+          {!isCardMethod && (
+            <div className="space-y-1.5">
+              <Label htmlFor="recharge-phone">Numéro Mobile Money</Label>
+              <div className="flex gap-2">
+                <select
+                  aria-label="Indicatif pays"
+                  value={countryCode}
+                  onChange={(e) => setCountryCode(e.target.value)}
+                  className="h-9 rounded-md border border-input bg-background px-2 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  {COUNTRY_CODES.map((c) => (
+                    <option key={c.label} value={c.code}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+                <div className="relative flex-1">
+                  <Phone className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground" />
+                  <Input
+                    id="recharge-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    required
+                    value={phoneInput}
+                    onChange={(e) => setPhoneInput(e.target.value)}
+                    placeholder="Ex: 0197000000"
+                    className="pl-9"
+                  />
+                </div>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Vous recevrez la demande de validation ou serez redirigé vers votre portefeuille.
+              </p>
+            </div>
+          )}
 
           {error && (
             <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">

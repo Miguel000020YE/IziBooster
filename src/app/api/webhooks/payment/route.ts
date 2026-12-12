@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import {
+  fetchFeexPayTransactionStatus,
   getActivePaymentGateway,
+  isFeexPayConfigured,
   parsePaymentWebhookPayload,
   verifyWebhookSignature,
 } from "@/lib/payments/gateway";
@@ -18,19 +20,6 @@ export async function POST(request: Request) {
   const rawBody = await request.text();
   const gateway = getActivePaymentGateway();
 
-  const isValidSignature = verifyWebhookSignature(
-    rawBody,
-    request.headers,
-    gateway
-  );
-
-  if (!isValidSignature) {
-    return NextResponse.json(
-      { error: "Signature webhook invalide." },
-      { status: 401 }
-    );
-  }
-
   let payload: Record<string, unknown>;
   try {
     payload = JSON.parse(rawBody) as Record<string, unknown>;
@@ -40,20 +29,71 @@ export async function POST(request: Request) {
 
   const parsed = parsePaymentWebhookPayload(payload, gateway);
 
-  if (!parsed.gatewayReference) {
+  let isVerified = verifyWebhookSignature(rawBody, request.headers, gateway);
+
+  // Si FEEXPAY_WEBHOOK_SECRET n'est pas encore configuré, vérifier directement auprès de l'API FeexPay
+  if (
+    !isVerified &&
+    gateway === "feexpay" &&
+    !process.env.FEEXPAY_WEBHOOK_SECRET?.trim() &&
+    isFeexPayConfigured()
+  ) {
+    const lookup = parsed.providerReference || parsed.gatewayReference;
+    if (lookup) {
+      const remote = await fetchFeexPayTransactionStatus(lookup, {
+        byCallbackInfo: !parsed.providerReference,
+      });
+      if (
+        (parsed.approved && remote.status === "SUCCESSFUL") ||
+        (!parsed.approved && remote.status === "FAILED")
+      ) {
+        isVerified = true;
+      }
+    }
+  }
+
+  if (!isVerified) {
+    return NextResponse.json(
+      { error: "Signature webhook invalide." },
+      { status: 401 }
+    );
+  }
+
+  const admin = createAdminClient();
+  let gatewayReference = parsed.gatewayReference;
+
+  if (!gatewayReference && parsed.providerReference) {
+    const { data: matchedTx } = await admin
+      .from("transactions")
+      .select("gateway_reference")
+      .contains("metadata", { feexpay_reference: parsed.providerReference })
+      .limit(1)
+      .maybeSingle();
+
+    gatewayReference = matchedTx?.gateway_reference ?? null;
+  }
+
+  if (!gatewayReference) {
     return NextResponse.json(
       { error: "Référence de transaction manquante." },
       { status: 400 }
     );
   }
 
-  const admin = createAdminClient();
-
   if (!parsed.approved) {
     await admin
       .from("transactions")
-      .update({ status: "failed", metadata: { event: parsed.eventName } })
-      .eq("gateway_reference", parsed.gatewayReference)
+      .update({
+        status: "failed",
+        metadata: {
+          event: parsed.eventName,
+          ...(parsed.reason ? { reason: parsed.reason } : {}),
+          ...(parsed.providerReference
+            ? { feexpay_reference: parsed.providerReference }
+            : {}),
+        },
+      })
+      .eq("gateway_reference", gatewayReference)
       .eq("status", "pending");
 
     return NextResponse.json({
@@ -64,7 +104,7 @@ export async function POST(request: Request) {
   }
 
   const { data, error } = await admin.rpc("credit_wallet_from_deposit", {
-    p_gateway_reference: parsed.gatewayReference,
+    p_gateway_reference: gatewayReference,
     p_commission_rate: 0.07,
   });
 

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import {
   createCheckoutSession,
   getActivePaymentGateway,
+  isFeexPayConfigured,
 } from "@/lib/payments/gateway";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -21,7 +22,7 @@ const ALLOWED_METHODS = new Set([
 export async function POST(request: Request) {
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
-      { error: "Supabase non configuré dans .env.local." },
+      { error: "Supabase non configuré." },
       { status: 503 }
     );
   }
@@ -43,6 +44,7 @@ export async function POST(request: Request) {
     amount?: number;
     currency?: Currency;
     paymentMethod?: string;
+    phoneNumber?: string;
   };
 
   try {
@@ -54,6 +56,7 @@ export async function POST(request: Request) {
   const currency: Currency = body.currency === "USD" ? "USD" : "XOF";
   const amount = Number(body.amount ?? 0);
   const paymentMethod = body.paymentMethod ?? "wave";
+  const cleanPhone = (body.phoneNumber ?? "").replace(/\D/g, "");
   const minAmount = currency === "USD" ? 1 : 500;
 
   if (!Number.isFinite(amount) || amount < minAmount) {
@@ -71,6 +74,27 @@ export async function POST(request: Request) {
   }
 
   const gateway = getActivePaymentGateway();
+  const feexPayReady = gateway === "feexpay" && isFeexPayConfigured();
+  const gatewayConfigured =
+    feexPayReady ||
+    (gateway === "fedapay" && Boolean(process.env.FEDAPAY_SECRET_KEY)) ||
+    (gateway === "cinetpay" &&
+      Boolean(process.env.CINETPAY_API_KEY && process.env.CINETPAY_SITE_ID));
+
+  if (
+    feexPayReady &&
+    paymentMethod !== "card" &&
+    (cleanPhone.length < 8 || cleanPhone.length > 15)
+  ) {
+    return NextResponse.json(
+      {
+        error:
+          "Veuillez entrer un numéro Mobile Money valide avec l'indicatif pays (ex: 2290197000000).",
+      },
+      { status: 400 }
+    );
+  }
+
   const gatewayReference = `IZB-${Date.now()}-${crypto
     .randomBytes(4)
     .toString("hex")
@@ -92,7 +116,10 @@ export async function POST(request: Request) {
     payment_gateway: gateway,
     gateway_reference: gatewayReference,
     status: "pending",
-    metadata: { initiated_by: user.id },
+    metadata: {
+      initiated_by: user.id,
+      ...(cleanPhone ? { phone_number: cleanPhone } : {}),
+    },
   });
 
   if (insertError) {
@@ -111,19 +138,65 @@ export async function POST(request: Request) {
       amount,
       currency,
       paymentMethod,
+      phoneNumber: cleanPhone || undefined,
       customerEmail: profile?.email || user.email || "client@izibooster.com",
       customerName: profile?.full_name || "Client IziBooster",
       callbackUrl: `${appUrl}/api/webhooks/payment`,
       returnUrl: `${appUrl}/dashboard`,
     });
 
+    if (checkout.providerReference) {
+      await admin
+        .from("transactions")
+        .update({
+          metadata: {
+            initiated_by: user.id,
+            ...(cleanPhone ? { phone_number: cleanPhone } : {}),
+            feexpay_reference: checkout.providerReference,
+          },
+        })
+        .eq("gateway_reference", gatewayReference);
+    }
+
+    if (checkout.status === "completed") {
+      await admin.rpc("credit_wallet_from_deposit", {
+        p_gateway_reference: gatewayReference,
+        p_commission_rate: 0.07,
+      });
+
+      return NextResponse.json({
+        reference: gatewayReference,
+        providerReference: checkout.providerReference,
+        checkoutUrl: checkout.checkoutUrl,
+        status: "completed",
+        gateway: checkout.gateway,
+        gatewayConfigured,
+        mode: checkout.mode,
+      });
+    }
+
     return NextResponse.json({
       reference: gatewayReference,
+      providerReference: checkout.providerReference,
       checkoutUrl: checkout.checkoutUrl,
+      status: checkout.status ?? "pending",
       gateway: checkout.gateway,
+      gatewayConfigured,
       mode: checkout.mode,
     });
   } catch (err) {
+    await admin
+      .from("transactions")
+      .update({
+        status: "failed",
+        metadata: {
+          initiated_by: user.id,
+          error: err instanceof Error ? err.message : "checkout_failed",
+        },
+      })
+      .eq("gateway_reference", gatewayReference)
+      .eq("status", "pending");
+
     return NextResponse.json(
       {
         error:

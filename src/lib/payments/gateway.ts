@@ -1,13 +1,14 @@
 import crypto from "node:crypto";
 import type { Currency } from "@/types/database";
 
-export type PaymentGatewayName = "fedapay" | "cinetpay";
+export type PaymentGatewayName = "feexpay" | "fedapay" | "cinetpay";
 
 export interface CreateCheckoutInput {
   reference: string;
   amount: number;
   currency: Currency;
   paymentMethod: string;
+  phoneNumber?: string;
   customerEmail: string;
   customerName: string;
   callbackUrl: string;
@@ -16,28 +17,114 @@ export interface CreateCheckoutInput {
 
 export interface CreateCheckoutOutput {
   gateway: PaymentGatewayName;
-  checkoutUrl: string;
+  checkoutUrl?: string;
+  providerReference?: string;
+  status?: "pending" | "completed" | "failed";
   mode: "live" | "sandbox";
 }
 
 export interface ParsedWebhookEvent {
   approved: boolean;
   gatewayReference: string | null;
+  providerReference?: string | null;
   eventName: string;
+  reason?: string | null;
+}
+
+export interface FeexPayStatusResult {
+  reference: string | null;
+  status: "PENDING" | "SUCCESSFUL" | "FAILED" | "UNKNOWN";
+  reason: string | null;
+  callbackInfo: string | null;
+}
+
+const USD_TO_XOF_RATE = 600;
+
+export function isFeexPayConfigured(): boolean {
+  return Boolean(
+    process.env.FEEXPAY_API_KEY?.trim() && process.env.FEEXPAY_SHOP_ID?.trim()
+  );
+}
+
+export function getFeexPayEnvironment(): "sandbox" | "live" {
+  const envFlag = process.env.FEEXPAY_ENVIRONMENT?.trim().toLowerCase();
+  const apiKey = process.env.FEEXPAY_API_KEY?.trim() ?? "";
+  if (envFlag === "sandbox" || apiKey.startsWith("test_key_")) {
+    return "sandbox";
+  }
+  return "live";
+}
+
+export function getFeexPayBaseUrl(): string {
+  return getFeexPayEnvironment() === "sandbox"
+    ? "https://sandbox-api.feexpay.me"
+    : "https://api-v2.feexpay.me";
 }
 
 export function getActivePaymentGateway(): PaymentGatewayName {
-  return process.env.PAYMENT_GATEWAY === "cinetpay" ? "cinetpay" : "fedapay";
+  const configured = process.env.PAYMENT_GATEWAY?.trim().toLowerCase();
+  if (configured === "feexpay") return "feexpay";
+  if (configured === "cinetpay") return "cinetpay";
+  if (configured === "fedapay") {
+    if (!process.env.FEDAPAY_SECRET_KEY && isFeexPayConfigured()) {
+      return "feexpay";
+    }
+    return "fedapay";
+  }
+
+  if (isFeexPayConfigured()) return "feexpay";
+  if (process.env.CINETPAY_API_KEY && process.env.CINETPAY_SITE_ID) {
+    return "cinetpay";
+  }
+  return "fedapay";
 }
 
 /**
- * Vérifie la signature cryptographique HMAC-SHA256 d'un webhook FedaPay ou CinetPay.
+ * Vérifie la signature cryptographique HMAC-SHA256 d'un webhook FeexPay, FedaPay ou CinetPay.
  */
 export function verifyWebhookSignature(
   rawBody: string,
   headers: Headers,
   gateway: PaymentGatewayName
 ): boolean {
+  if (gateway === "feexpay") {
+    const secret = process.env.FEEXPAY_WEBHOOK_SECRET?.trim();
+    if (!secret) {
+      return false;
+    }
+
+    const timestamp = headers.get("x-feexpay-timestamp") ?? "";
+    const deliveryId = headers.get("x-feexpay-delivery-id") ?? "";
+    const signatureHeader = headers.get("x-feexpay-signature") ?? "";
+    if (!timestamp || !deliveryId || !signatureHeader) return false;
+
+    const tsNum = Number(timestamp);
+    if (!Number.isFinite(tsNum)) return false;
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (Math.abs(nowSec - tsNum) > 300) return false;
+
+    const signedPayload = `${timestamp}.${deliveryId}.${rawBody}`;
+    const expectedHex = crypto
+      .createHmac("sha256", secret)
+      .update(signedPayload)
+      .digest("hex")
+      .toLowerCase();
+    const expectedBuf = Buffer.from(expectedHex, "utf8");
+
+    const signatures = signatureHeader
+      .split(",")
+      .map((item) => item.trim().replace(/^v1=/, "").toLowerCase())
+      .filter(Boolean);
+
+    return signatures.some((sig) => {
+      const providedBuf = Buffer.from(sig, "utf8");
+      return (
+        providedBuf.length === expectedBuf.length &&
+        crypto.timingSafeEqual(providedBuf, expectedBuf)
+      );
+    });
+  }
+
   if (gateway === "fedapay") {
     const secret = process.env.FEDAPAY_WEBHOOK_SECRET;
     if (!secret) {
@@ -47,7 +134,6 @@ export function verifyWebhookSignature(
     const headerSig = headers.get("x-fedapay-signature") ?? "";
     if (!headerSig) return false;
 
-    // FedaPay peut envoyer "t=...,s=..." ou directement la signature hexadécimale
     const parts = Object.fromEntries(
       headerSig.split(",").map((part) => {
         const [k, v] = part.trim().split("=");
@@ -86,10 +172,54 @@ export function verifyWebhookSignature(
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+function extractCallbackReference(callbackInfo: unknown): string | null {
+  if (typeof callbackInfo === "string") {
+    const trimmed = callbackInfo.trim();
+    if (!trimmed) return null;
+    if (trimmed.startsWith("{")) {
+      try {
+        const parsed = JSON.parse(trimmed) as { reference?: string };
+        return parsed.reference ?? null;
+      } catch {
+        return trimmed;
+      }
+    }
+    return trimmed;
+  }
+  if (callbackInfo && typeof callbackInfo === "object") {
+    const record = callbackInfo as Record<string, unknown>;
+    if (typeof record.reference === "string" && record.reference.trim()) {
+      return record.reference.trim();
+    }
+  }
+  return null;
+}
+
 export function parsePaymentWebhookPayload(
   payload: Record<string, unknown>,
   gateway: PaymentGatewayName
 ): ParsedWebhookEvent {
+  if (gateway === "feexpay") {
+    const status = String(payload.status ?? "").toUpperCase();
+    const providerReference =
+      typeof payload.reference === "string" && payload.reference.trim()
+        ? payload.reference.trim()
+        : null;
+    const gatewayReference =
+      extractCallbackReference(payload.callback_info) ??
+      (typeof payload.custom_id === "string" && payload.custom_id.trim()
+        ? payload.custom_id.trim()
+        : null);
+
+    return {
+      approved: status === "SUCCESSFUL",
+      gatewayReference,
+      providerReference,
+      eventName: status || "unknown",
+      reason: typeof payload.reason === "string" ? payload.reason : null,
+    };
+  }
+
   if (gateway === "fedapay") {
     const eventName = String(payload.name ?? payload.event ?? "");
     const entity = (payload.entity as Record<string, unknown> | undefined) ?? payload;
@@ -127,12 +257,199 @@ export function parsePaymentWebhookPayload(
 }
 
 /**
- * Initialise une session de paiement auprès de FedaPay ou CinetPay (ou sandbox si non configuré).
+ * Interroge directement l'API FeexPay pour vérifier le statut réel d'une transaction.
+ */
+export async function fetchFeexPayTransactionStatus(
+  lookupValue: string,
+  options?: { byCallbackInfo?: boolean }
+): Promise<FeexPayStatusResult> {
+  const apiKey = process.env.FEEXPAY_API_KEY?.trim();
+  if (!apiKey) {
+    throw new Error("FEEXPAY_API_KEY manquante.");
+  }
+
+  const baseUrl = getFeexPayBaseUrl();
+  const query = options?.byCallbackInfo ? "?by=callback_info" : "";
+  const url = `${baseUrl}/api/transactions/public/single/status/${encodeURIComponent(lookupValue)}${query}`;
+
+  const res = await fetch(url, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    return {
+      reference: null,
+      status: "UNKNOWN",
+      reason: `HTTP ${res.status}`,
+      callbackInfo: null,
+    };
+  }
+
+  const data = (await res.json()) as {
+    reference?: string;
+    status?: string;
+    reason?: string;
+    callback_info?: unknown;
+  };
+
+  const rawStatus = String(data.status ?? "").toUpperCase();
+  const normalizedStatus =
+    rawStatus === "SUCCESSFUL" || rawStatus === "FAILED" || rawStatus === "PENDING"
+      ? rawStatus
+      : "UNKNOWN";
+
+  return {
+    reference: typeof data.reference === "string" ? data.reference : null,
+    status: normalizedStatus,
+    reason: typeof data.reason === "string" && data.reason ? data.reason : null,
+    callbackInfo: extractCallbackReference(data.callback_info),
+  };
+}
+
+function splitCustomerName(fullName: string): {
+  firstName: string;
+  lastName: string;
+} {
+  const cleaned = fullName.trim() || "Client IziBooster";
+  const parts = cleaned.split(/\s+/);
+  return {
+    firstName: parts[0] || "Client",
+    lastName: parts.slice(1).join(" ") || "IziBooster",
+  };
+}
+
+/**
+ * Initialise une session de paiement auprès de FeexPay, FedaPay ou CinetPay (ou sandbox local si aucune clé).
  */
 export async function createCheckoutSession(
   input: CreateCheckoutInput
 ): Promise<CreateCheckoutOutput> {
   const gateway = getActivePaymentGateway();
+
+  if (gateway === "feexpay" && isFeexPayConfigured()) {
+    const apiKey = process.env.FEEXPAY_API_KEY!.trim();
+    const shopId = process.env.FEEXPAY_SHOP_ID!.trim();
+    const baseUrl = getFeexPayBaseUrl();
+    const mode = getFeexPayEnvironment();
+    const xofAmount =
+      input.currency === "USD"
+        ? Math.max(100, Math.round(input.amount * USD_TO_XOF_RATE))
+        : Math.max(100, Math.round(input.amount));
+
+    const { firstName, lastName } = splitCustomerName(input.customerName);
+    const cleanPhone = (input.phoneNumber ?? "").replace(/\D/g, "");
+
+    if (input.paymentMethod === "card") {
+      const cardRes = await fetch(
+        `${baseUrl}/api/transactions/public/requesttopay/init`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            shop: shopId,
+            amount: xofAmount,
+            currency: "XOF",
+            first_name: firstName,
+            last_name: lastName,
+            email: input.customerEmail,
+            ...(cleanPhone ? { phoneNumber: cleanPhone } : {}),
+            description: `Recharge portefeuille IziBooster (${input.reference})`,
+            callback_info: input.reference,
+            return_url: input.returnUrl,
+            cancel_url: input.returnUrl,
+          }),
+        }
+      );
+
+      const cardJson = (await cardRes.json().catch(() => ({}))) as {
+        reference?: string;
+        status?: string;
+        payment_url?: string;
+        message?: string;
+      };
+
+      if (!cardRes.ok || !cardJson.payment_url) {
+        throw new Error(
+          cardJson.message ||
+            `Échec initialisation paiement carte FeexPay (${cardRes.status})`
+        );
+      }
+
+      return {
+        gateway: "feexpay",
+        checkoutUrl: cardJson.payment_url,
+        providerReference: cardJson.reference,
+        status: "pending",
+        mode,
+      };
+    }
+
+    if (!cleanPhone || cleanPhone.length < 8) {
+      throw new Error(
+        "Numéro Mobile Money invalide (ajoutez l'indicatif pays, ex: 2290197000000)."
+      );
+    }
+
+    const mmRes = await fetch(
+      `${baseUrl}/api/transactions/requesttopay/integration`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          shop: shopId,
+          amount: xofAmount,
+          phoneNumber: cleanPhone,
+          first_name: firstName,
+          last_name: lastName,
+          email: input.customerEmail,
+          description: `Recharge portefeuille IziBooster (${input.reference})`,
+          callback_info: input.reference,
+        }),
+      }
+    );
+
+    const mmJson = (await mmRes.json().catch(() => ({}))) as {
+      reference?: string;
+      status?: string;
+      payment_url?: string;
+      message?: string;
+      error?: string;
+    };
+
+    if (!mmRes.ok) {
+      throw new Error(
+        mmJson.message ||
+          mmJson.error ||
+          `Échec requête Mobile Money FeexPay (${mmRes.status})`
+      );
+    }
+
+    const normalized = String(mmJson.status ?? "PENDING").toUpperCase();
+    if (normalized === "FAILED") {
+      throw new Error(
+        mmJson.message || "Paiement refusé par l'opérateur Mobile Money."
+      );
+    }
+
+    return {
+      gateway: "feexpay",
+      checkoutUrl: mmJson.payment_url,
+      providerReference: mmJson.reference,
+      status: normalized === "SUCCESSFUL" ? "completed" : "pending",
+      mode,
+    };
+  }
 
   if (gateway === "fedapay" && process.env.FEDAPAY_SECRET_KEY) {
     const isSandbox = process.env.FEDAPAY_ENVIRONMENT !== "live";
@@ -236,7 +553,7 @@ export async function createCheckoutSession(
     };
   }
 
-  // Mode sandbox local tant que les clés API FedaPay/CinetPay ne sont pas renseignées
+  // Mode sandbox local tant qu'aucune clé API FeexPay/FedaPay/CinetPay n'est renseignée
   const sandboxUrl = new URL("/dashboard", input.returnUrl);
   sandboxUrl.searchParams.set("sandbox_ref", input.reference);
   sandboxUrl.searchParams.set("amount", String(input.amount));

@@ -1,19 +1,24 @@
 import { NextResponse } from "next/server";
+import { isFeexPayConfigured } from "@/lib/payments/gateway";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Confirmation sandbox locale uniquement lorsque les clés de production passerelle ne sont pas configurées.
+ * Confirmation sandbox locale uniquement lorsqu'aucune passerelle (FeexPay/FedaPay/CinetPay) n'est configurée.
  */
 export async function POST(request: Request) {
-  const hasLiveGateway =
-    Boolean(process.env.FEDAPAY_SECRET_KEY && process.env.FEDAPAY_ENVIRONMENT === "live") ||
+  const hasGatewayConfigured =
+    isFeexPayConfigured() ||
+    Boolean(
+      process.env.FEDAPAY_SECRET_KEY &&
+        process.env.FEDAPAY_ENVIRONMENT === "live"
+    ) ||
     Boolean(process.env.CINETPAY_API_KEY && process.env.CINETPAY_SITE_ID);
 
-  if (hasLiveGateway) {
+  if (hasGatewayConfigured) {
     return NextResponse.json(
-      { error: "Confirmation sandbox désactivée en mode production." },
+      { error: "Confirmation sandbox locale désactivée quand une passerelle est configurée." },
       { status: 403 }
     );
   }
