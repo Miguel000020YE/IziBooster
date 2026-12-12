@@ -412,22 +412,35 @@ export function DashboardClient({
                           order.currency === "USD" ? "USD" : "XOF"
                         )}
                       </span>
-                      {canRefill && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="gap-1.5"
-                          onClick={() => handleRequestRefill(order.id)}
-                          disabled={refillLoadingId === order.id}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={
+                            order.services?.platform && order.service_id
+                              ? `/?platform=${order.services.platform}&service=${order.service_id}#commander`
+                              : "/#commander"
+                          }
+                          className="inline-flex h-8 items-center gap-1 rounded-full border border-violet-200 bg-white px-3 text-xs font-semibold text-violet-700 transition-colors hover:border-violet-400 hover:bg-violet-50"
                         >
-                          {refillLoadingId === order.id ? (
-                            <Loader2 className="size-3.5 animate-spin" />
-                          ) : (
-                            <RefreshCw className="size-3.5" />
-                          )}
-                          Recharger (Refill)
-                        </Button>
-                      )}
+                          <Plus className="size-3.5" />
+                          Recommander
+                        </Link>
+                        {canRefill && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="gap-1.5"
+                            onClick={() => handleRequestRefill(order.id)}
+                            disabled={refillLoadingId === order.id}
+                          >
+                            {refillLoadingId === order.id ? (
+                              <Loader2 className="size-3.5 animate-spin" />
+                            ) : (
+                              <RefreshCw className="size-3.5" />
+                            )}
+                            Recharger (Refill)
+                          </Button>
+                        )}
+                      </div>
                       {order.refill_status !== "none" && (
                         <Badge variant="secondary">
                           Refill : {order.refill_status}

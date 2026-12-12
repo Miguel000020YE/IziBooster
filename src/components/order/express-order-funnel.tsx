@@ -5,10 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
   ClipboardPaste,
   Clock,
+  Info,
   Loader2,
+  Plus,
   RefreshCw,
   ShieldCheck,
   Wallet,
@@ -17,6 +20,7 @@ import {
 import { ExpressAuthModal } from "@/components/auth/express-auth-modal";
 import { PlatformIcon } from "@/components/icons/platform-icon";
 import { useAppPreferences } from "@/components/providers/app-preferences";
+import { RechargeModal } from "@/components/wallet/recharge-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -61,6 +65,8 @@ interface ExpressOrderFunnelProps {
   initialPlatform?: SmmPlatform;
   initialServiceId?: string;
   isAuthenticated?: boolean;
+  walletBalanceXof?: number;
+  walletBalanceUsd?: number;
 }
 
 export function ExpressOrderFunnel({
@@ -68,6 +74,8 @@ export function ExpressOrderFunnel({
   initialPlatform = "tiktok",
   initialServiceId,
   isAuthenticated = false,
+  walletBalanceXof = 0,
+  walletBalanceUsd = 0,
 }: ExpressOrderFunnelProps) {
   const router = useRouter();
   const { currency, locale } = useAppPreferences();
@@ -134,11 +142,31 @@ export function ExpressOrderFunnel({
       : 1000);
 
   const [authModalOpen, setAuthModalOpen] = React.useState(false);
+  const [rechargeModalOpen, setRechargeModalOpen] = React.useState(false);
+  const [categoryFilter, setCategoryFilter] = React.useState<string>("all");
   const [submitting, setSubmitting] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{
     type: "success" | "error" | "insufficient";
     message: string;
   } | null>(null);
+
+  const platformCategories = React.useMemo(() => {
+    const unique = Array.from(
+      new Set(platformServices.map((s) => s.category).filter(Boolean))
+    );
+    return unique;
+  }, [platformServices]);
+
+  const visibleServices = React.useMemo(() => {
+    if (categoryFilter === "all") return platformServices;
+    const filtered = platformServices.filter(
+      (s) => s.category === categoryFilter
+    );
+    return filtered.length > 0 ? filtered : platformServices;
+  }, [platformServices, categoryFilter]);
+
+  const activeWalletBalance =
+    currency === "USD" ? walletBalanceUsd : walletBalanceXof;
 
   function setSelectedPlatform(platform: SmmPlatform) {
     setPlatformOverride(platform);
@@ -160,6 +188,7 @@ export function ExpressOrderFunnel({
   // Synchronise le service et la quantité min/max lors du changement de plateforme
   function handlePlatformSelect(platform: SmmPlatform) {
     setSelectedPlatform(platform);
+    setCategoryFilter("all");
     setFeedback(null);
     const first = services.find((s) => s.platform === platform);
     if (first) {
@@ -373,13 +402,33 @@ export function ExpressOrderFunnel({
                 : "Configurez votre boost en 4 étapes — sans mot de passe requis."}
             </CardDescription>
           </div>
-          <Badge
-            variant="secondary"
-            className="gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700"
-          >
-            <ShieldCheck className="size-3.5 text-emerald-600" />
-            {isEn ? "24/7 Automated Delivery" : "Livraison automatique 24/7"}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            {isAuthenticated ? (
+              <button
+                type="button"
+                onClick={() => setRechargeModalOpen(true)}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-violet-300 bg-violet-50 px-3.5 py-1.5 text-xs font-semibold text-violet-800 transition-colors hover:bg-violet-100"
+              >
+                <Wallet className="size-3.5 text-violet-600" />
+                <span>
+                  {isEn ? "Balance" : "Solde"} :{" "}
+                  {formatMoney(activeWalletBalance, currency)}
+                </span>
+                <span className="inline-flex items-center gap-0.5 rounded-full bg-violet-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                  <Plus className="size-3" />
+                  {isEn ? "Top up" : "Recharger"}
+                </span>
+              </button>
+            ) : (
+              <Badge
+                variant="secondary"
+                className="gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700"
+              >
+                <ShieldCheck className="size-3.5 text-emerald-600" />
+                {isEn ? "24/7 Automated Delivery" : "Livraison automatique 24/7"}
+              </Badge>
+            )}
+          </div>
         </div>
 
         {/* Barre de progression 4 étapes */}
@@ -445,54 +494,120 @@ export function ExpressOrderFunnel({
             </div>
           </div>
 
-          {/* Étape 2 : Choix du service */}
-          <div className="space-y-2.5">
-            <Label
-              htmlFor="service-select"
-              className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-violet-700"
-            >
-              <span className="inline-flex size-5 items-center justify-center rounded-full bg-violet-100 text-[11px] font-bold text-violet-700">
-                2
-              </span>
-              {isEn ? "Select service" : "Sélectionnez le service"}
-            </Label>
-            <select
-              id="service-select"
-              value={selectedService?.id ?? ""}
-              onChange={(e) => handleServiceChange(e.target.value)}
-              className="flex h-11 w-full rounded-xl border border-violet-200 bg-white px-3.5 text-sm font-medium text-[#120d26] shadow-xs outline-none transition-colors focus-visible:border-violet-600 focus-visible:ring-3 focus-visible:ring-violet-500/20"
-            >
-              {platformServices.map((svc) => (
-                <option key={svc.id} value={svc.id}>
-                  {svc.name} —{" "}
-                  {formatMoney(
-                    currency === "USD" ? svc.sale_rate_usd : svc.sale_rate_xof,
-                    currency
-                  )}{" "}
-                  / 1 000
-                </option>
-              ))}
-            </select>
+          {/* Étape 2 : Choix du service par catégorie + cartes cliquables */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-violet-700">
+                <span className="inline-flex size-5 items-center justify-center rounded-full bg-violet-100 text-[11px] font-bold text-violet-700">
+                  2
+                </span>
+                {isEn ? "Select service" : "Choisissez le service"}
+              </Label>
 
-            {selectedService && (
-              <div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/50 px-3 py-2.5 text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">
-                  {selectedService.description}
-                </span>
-                <span className="ml-auto flex flex-wrap items-center gap-2">
-                  <Badge variant="outline" className="gap-1">
-                    <Clock className="size-3" />
-                    {selectedService.average_speed || "Rapide"}
-                  </Badge>
-                  {selectedService.refill_available && (
-                    <Badge variant="secondary" className="gap-1 text-emerald-700 dark:text-emerald-300">
-                      <RefreshCw className="size-3" />
-                      Garantie Refill
-                    </Badge>
-                  )}
-                </span>
-              </div>
-            )}
+              {platformCategories.length > 1 && (
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setCategoryFilter("all")}
+                    className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                      categoryFilter === "all"
+                        ? "border-violet-600 bg-violet-600 text-white"
+                        : "border-violet-200 bg-white text-[#5b5478] hover:border-violet-400"
+                    }`}
+                  >
+                    {isEn ? "All" : "Tout"}
+                  </button>
+                  {platformCategories.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => {
+                        setCategoryFilter(cat);
+                        const firstInCat = platformServices.find(
+                          (s) => s.category === cat
+                        );
+                        if (firstInCat) handleServiceChange(firstInCat.id);
+                      }}
+                      className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                        categoryFilter === cat
+                          ? "border-violet-600 bg-violet-600 text-white"
+                          : "border-violet-200 bg-white text-[#5b5478] hover:border-violet-400"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="grid max-h-72 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+              {visibleServices.map((svc) => {
+                const isSelected = selectedService?.id === svc.id;
+                const svcRate =
+                  currency === "USD"
+                    ? Number(svc.sale_rate_usd)
+                    : Number(svc.sale_rate_xof);
+                return (
+                  <button
+                    key={svc.id}
+                    type="button"
+                    onClick={() => handleServiceChange(svc.id)}
+                    className={`flex cursor-pointer flex-col justify-between gap-2 rounded-xl border p-3 text-left transition-all ${
+                      isSelected
+                        ? "border-violet-600 bg-violet-50/70 shadow-[0_0_0_1px_rgba(124,58,237,0.2)]"
+                        : "border-violet-200/80 bg-white hover:border-violet-400 hover:bg-violet-50/30"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="space-y-0.5">
+                        <p className="text-sm font-semibold leading-snug text-[#120d26]">
+                          {svc.name}
+                        </p>
+                        {svc.description && (
+                          <p className="line-clamp-1 text-xs text-[#625b7a]">
+                            {svc.description}
+                          </p>
+                        )}
+                      </div>
+                      <span
+                        className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border ${
+                          isSelected
+                            ? "border-violet-600 bg-violet-600 text-white"
+                            : "border-violet-200 bg-white"
+                        }`}
+                      >
+                        {isSelected && <Check className="size-3" />}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge
+                          variant="outline"
+                          className="rounded-full border-violet-200 bg-white px-2 py-0 text-[10px] text-[#4b4466]"
+                        >
+                          <Clock className="mr-1 size-2.5 text-violet-600" />
+                          {svc.average_speed || "Rapide"}
+                        </Badge>
+                        {svc.refill_available && (
+                          <Badge
+                            variant="secondary"
+                            className="rounded-full bg-emerald-50 px-2 py-0 text-[10px] text-emerald-700"
+                          >
+                            <RefreshCw className="mr-1 size-2.5" />
+                            Refill
+                          </Badge>
+                        )}
+                      </div>
+                      <span className="text-xs font-extrabold text-violet-700">
+                        {formatMoney(svcRate, currency)} / 1k
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Étape 3 : Lien cible avec validation regex + Coller */}
@@ -556,6 +671,12 @@ export function ExpressOrderFunnel({
                 {isEn ? "Paste" : "Coller"}
               </Button>
             </div>
+            <p className="flex items-center gap-1.5 text-[11px] text-[#625b7a]">
+              <Info className="size-3.5 shrink-0 text-violet-600" />
+              {isEn
+                ? "Make sure your profile or post is set to PUBLIC before ordering."
+                : "Assurez-vous que votre profil ou publication est en mode PUBLIC avant de commander."}
+            </p>
           </div>
 
           {/* Étape 4 : Quantité & estimation en direct */}
@@ -657,16 +778,14 @@ export function ExpressOrderFunnel({
                 </Link>
               )}
               {feedback.type === "insufficient" && (
-                <Link
-                  href={`/dashboard?recharge=1&amount=${Math.max(
-                    1000,
-                    Math.ceil(estimatedPrice)
-                  )}`}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90"
+                <button
+                  type="button"
+                  onClick={() => setRechargeModalOpen(true)}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-violet-600 px-3.5 text-xs font-semibold text-white hover:bg-violet-700"
                 >
                   <Wallet className="size-3.5" />
-                  Recharger via Mobile Money
-                </Link>
+                  Recharger maintenant (FeexPay)
+                </button>
               )}
             </div>
           )}
@@ -680,6 +799,15 @@ export function ExpressOrderFunnel({
           router.refresh();
           void submitOrderRequest();
         }}
+      />
+
+      <RechargeModal
+        open={rechargeModalOpen}
+        onOpenChange={setRechargeModalOpen}
+        defaultAmount={Math.max(
+          currency === "USD" ? 1 : 500,
+          Math.ceil(estimatedPrice)
+        )}
       />
     </Card>
   );
