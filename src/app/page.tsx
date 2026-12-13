@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import Link from "next/link";
 import {
   Activity,
-  ArrowRight,
   CheckCircle2,
   ShieldCheck,
   Smartphone,
@@ -12,11 +11,9 @@ import {
 } from "lucide-react";
 import { FaqAccordion } from "@/components/faq-accordion";
 import { Footer } from "@/components/footer";
-import { PlatformIcon } from "@/components/icons/platform-icon";
 import { Navbar } from "@/components/navbar";
 import { NavbarServer } from "@/components/navbar-server";
 import { ExpressOrderFunnel } from "@/components/order/express-order-funnel";
-import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -26,7 +23,6 @@ import {
 import { getCurrentUserWithProfile } from "@/lib/auth/session";
 import {
   FALLBACK_SERVICES,
-  SEO_SERVICE_PAGES,
   type PublicService,
 } from "@/lib/catalog/fallback-services";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -210,50 +206,6 @@ export default function HomePage({
 
         {/* FAQ claire façon Exo Booster */}
         <FaqAccordion />
-
-        {/* Services populaires (liens rapides) */}
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-violet-600">
-                ACCÈS DIRECT
-              </p>
-              <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#120d26]">
-                Services les plus populaires
-              </h2>
-            </div>
-            <Link
-              href="/tarifs"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-violet-700 hover:underline"
-            >
-              Tout voir <ArrowRight className="size-3.5" />
-            </Link>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {SEO_SERVICE_PAGES.slice(0, 8).map((page) => (
-              <Link
-                key={page.slug}
-                href={`/services/${page.platform}/${page.slug}`}
-                className="card-3d card-3d-hover group flex flex-col justify-between rounded-2xl p-4"
-              >
-                <div>
-                  <Badge className="mb-2 gap-1.5 rounded-full border border-violet-200 bg-violet-50 uppercase text-violet-700">
-                    <PlatformIcon platform={page.platform} className="size-3" />
-                    {page.platform}
-                  </Badge>
-                  <p className="text-sm font-semibold leading-snug text-[#120d26] group-hover:text-violet-700">
-                    {page.metaTitle.split("|")[0].trim()}
-                  </p>
-                </div>
-                <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#625b7a] group-hover:text-violet-700">
-                  Commander
-                  <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
       </main>
 
       <Footer />
