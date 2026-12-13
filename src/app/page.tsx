@@ -4,7 +4,6 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { FaqAccordion } from "@/components/faq-accordion";
 import { Footer } from "@/components/footer";
 import { Navbar } from "@/components/navbar";
 import { NavbarServer } from "@/components/navbar-server";
@@ -126,9 +125,6 @@ export default function HomePage({
             <ExpressOrderSection searchParams={searchParams} />
           </Suspense>
         </section>
-
-        {/* FAQ claire façon Exo Booster */}
-        <FaqAccordion />
       </main>
 
       <Footer />
