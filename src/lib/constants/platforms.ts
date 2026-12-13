@@ -44,12 +44,6 @@ export const SMM_PLATFORMS: readonly PlatformMeta[] = [
     accentClass: "bg-emerald-600 text-white",
     samplePlaceholder: "https://whatsapp.com/channel/...",
   },
-  {
-    id: "x",
-    label: "X (Twitter)",
-    accentClass: "bg-neutral-800 text-white",
-    samplePlaceholder: "https://x.com/votrecompte/status/...",
-  },
 ] as const;
 
 export const PAYMENT_METHODS = [

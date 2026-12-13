@@ -90,7 +90,7 @@ export default function HomePage({
         <section className="space-y-4 text-center">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-3.5 py-1 text-xs font-semibold text-violet-700">
             <Sparkles className="size-3.5 text-violet-600" />
-            Boost réseaux sociaux • Paiement Mobile Money FeexPay
+            Boost réseaux sociaux • Paiement Mobile Money
           </div>
 
           <h1 className="mx-auto max-w-2xl text-3xl font-extrabold tracking-tight text-[#120d26] sm:text-4xl">
