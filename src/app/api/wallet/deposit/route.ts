@@ -4,6 +4,7 @@ import {
   createCheckoutSession,
   getActivePaymentGateway,
   isFeexPayConfigured,
+  normalizeFeexPayPhone,
 } from "@/lib/payments/gateway";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
   const currency: Currency = body.currency === "USD" ? "USD" : "XOF";
   const amount = Number(body.amount ?? 0);
   const paymentMethod = body.paymentMethod ?? "mobile_money";
-  const cleanPhone = (body.phoneNumber ?? "").replace(/\D/g, "");
+  const cleanPhone = normalizeFeexPayPhone(body.phoneNumber ?? "");
   const minAmount = currency === "USD" ? 1 : 500;
 
   if (!Number.isFinite(amount) || amount < minAmount) {

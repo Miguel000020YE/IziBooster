@@ -311,6 +311,170 @@ export async function fetchFeexPayTransactionStatus(
   };
 }
 
+const BENIN_MOOV_PREFIXES = new Set([
+  "45",
+  "55",
+  "58",
+  "60",
+  "63",
+  "64",
+  "65",
+  "68",
+  "94",
+  "95",
+  "98",
+  "99",
+]);
+
+const BENIN_CELTIIS_PREFIXES = new Set([
+  "20",
+  "21",
+  "22",
+  "23",
+  "24",
+  "25",
+  "40",
+  "41",
+  "43",
+  "44",
+  "47",
+  "48",
+  "49",
+  "92",
+  "93",
+]);
+
+const TOGO_MOOV_PREFIXES = new Set(["78", "79", "96", "97", "98", "99"]);
+
+const BURKINA_MOOV_PREFIXES = new Set([
+  "01",
+  "02",
+  "03",
+  "50",
+  "51",
+  "52",
+  "53",
+  "60",
+  "61",
+  "62",
+  "63",
+  "70",
+  "71",
+  "72",
+  "73",
+]);
+
+export function normalizeFeexPayPhone(rawPhone: string): string {
+  const digits = rawPhone.replace(/\D/g, "");
+  // Bénin : format national à 10 chiffres (01 + 8 chiffres) depuis nov. 2024
+  if (digits.startsWith("229") && digits.length === 11) {
+    return `22901${digits.slice(3)}`;
+  }
+  return digits;
+}
+
+export function detectFeexPayNetwork(
+  phoneDigits: string,
+  paymentMethod?: string
+): string {
+  const phone = normalizeFeexPayPhone(phoneDigits);
+
+  if (phone.startsWith("229")) {
+    if (paymentMethod === "moov_money") return "MOOV";
+    if (paymentMethod === "mtn_momo") return "MTN";
+    const local = phone.slice(3);
+    const prefix = local.startsWith("01") ? local.slice(2, 4) : local.slice(0, 2);
+    if (BENIN_MOOV_PREFIXES.has(prefix)) return "MOOV";
+    if (BENIN_CELTIIS_PREFIXES.has(prefix)) return "CELTIIS BJ";
+    return "MTN";
+  }
+
+  if (phone.startsWith("225")) {
+    if (paymentMethod === "wave") return "WAVE CI";
+    if (paymentMethod === "moov_money") return "MOOV CI";
+    if (paymentMethod === "mtn_momo") return "MTN CI";
+    const prefix = phone.slice(3, 5);
+    if (prefix === "01") return "MOOV CI";
+    if (prefix === "05") return "MTN CI";
+    return "ORANGE CI";
+  }
+
+  if (phone.startsWith("221")) {
+    if (paymentMethod === "wave") return "WAVE SN";
+    const prefix = phone.slice(3, 5);
+    if (prefix === "76") return "FREE SN";
+    return "ORANGE SN";
+  }
+
+  if (phone.startsWith("228")) {
+    if (paymentMethod === "moov_money") return "MOOV TG";
+    const prefix = phone.slice(3, 5);
+    return TOGO_MOOV_PREFIXES.has(prefix) ? "MOOV TG" : "TOGOCOM TG";
+  }
+
+  if (phone.startsWith("226")) {
+    if (paymentMethod === "wave") return "WAVE BF";
+    if (paymentMethod === "moov_money") return "MOOV BF";
+    const prefix = phone.slice(3, 5);
+    return BURKINA_MOOV_PREFIXES.has(prefix) ? "MOOV BF" : "ORANGE BF";
+  }
+
+  if (phone.startsWith("223")) {
+    const local = phone.slice(3);
+    if (
+      local.startsWith("6") ||
+      local.startsWith("5") ||
+      local.startsWith("9") ||
+      local.startsWith("89")
+    ) {
+      return "MOBICASH ML";
+    }
+    return "ORANGE ML";
+  }
+
+  if (phone.startsWith("242")) return "MTN CG";
+  if (phone.startsWith("254")) return "MPESA KE";
+  if (phone.startsWith("255")) return "VODACOM TZ";
+  if (phone.startsWith("233")) {
+    const prefix = phone.slice(3, 5);
+    if (prefix === "26" || prefix === "27" || prefix === "56" || prefix === "57") {
+      return "AIRTEL GH";
+    }
+    if (prefix === "20" || prefix === "50") return "VODAFONE GH";
+    return "MTN GH";
+  }
+
+  return "MTN";
+}
+
+function buildFeexPayDescription(reference: string): string {
+  // FeexPay impose une description de 40 caractères maximum
+  const shortRef = reference.replace(/^IZB-/, "").slice(-10);
+  return `Recharge IziBooster ${shortRef}`.slice(0, 40);
+}
+
+function extractFeexPayErrorMessage(
+  payload: {
+    code?: string;
+    message?: string;
+    error?: string;
+    reason?: string;
+    errors?: Array<{ property?: string; constraints?: string[] }>;
+  },
+  fallback: string
+): string {
+  if (payload.code === "CARD_PAYMENT_NOT_AUTHORIZED") {
+    return "Le paiement par carte Visa / Mastercard n'est pas encore activé sur ce compte marchand. Veuillez utiliser Mobile Money.";
+  }
+
+  const constraint = payload.errors?.[0]?.constraints?.[0];
+  if (constraint) {
+    return constraint;
+  }
+
+  return payload.message || payload.reason || payload.error || fallback;
+}
+
 function splitCustomerName(fullName: string): {
   firstName: string;
   lastName: string;
@@ -342,7 +506,8 @@ export async function createCheckoutSession(
         : Math.max(100, Math.round(input.amount));
 
     const { firstName, lastName } = splitCustomerName(input.customerName);
-    const cleanPhone = (input.phoneNumber ?? "").replace(/\D/g, "");
+    const cleanPhone = normalizeFeexPayPhone(input.phoneNumber ?? "");
+    const description = buildFeexPayDescription(input.reference);
 
     if (input.paymentMethod === "card") {
       const cardRes = await fetch(
@@ -361,7 +526,7 @@ export async function createCheckoutSession(
             last_name: lastName,
             email: input.customerEmail,
             ...(cleanPhone ? { phoneNumber: cleanPhone } : {}),
-            description: `Recharge portefeuille IziBooster (${input.reference})`,
+            description,
             callback_info: input.reference,
             return_url: input.returnUrl,
             cancel_url: input.returnUrl,
@@ -370,16 +535,21 @@ export async function createCheckoutSession(
       );
 
       const cardJson = (await cardRes.json().catch(() => ({}))) as {
+        code?: string;
         reference?: string;
         status?: string;
         payment_url?: string;
         message?: string;
+        error?: string;
+        errors?: Array<{ property?: string; constraints?: string[] }>;
       };
 
       if (!cardRes.ok || !cardJson.payment_url) {
         throw new Error(
-          cardJson.message ||
+          extractFeexPayErrorMessage(
+            cardJson,
             `Échec initialisation paiement carte FeexPay (${cardRes.status})`
+          )
         );
       }
 
@@ -398,6 +568,8 @@ export async function createCheckoutSession(
       );
     }
 
+    const reseau = detectFeexPayNetwork(cleanPhone, input.paymentMethod);
+
     const mmRes = await fetch(
       `${baseUrl}/api/transactions/requesttopay/integration`,
       {
@@ -410,41 +582,50 @@ export async function createCheckoutSession(
           shop: shopId,
           amount: xofAmount,
           phoneNumber: cleanPhone,
+          reseau,
           first_name: firstName,
           last_name: lastName,
           email: input.customerEmail,
-          description: `Recharge portefeuille IziBooster (${input.reference})`,
+          description,
           callback_info: input.reference,
         }),
       }
     );
 
     const mmJson = (await mmRes.json().catch(() => ({}))) as {
+      code?: string;
       reference?: string;
       status?: string;
       payment_url?: string;
+      url?: string;
       message?: string;
+      reason?: string;
       error?: string;
+      errors?: Array<{ property?: string; constraints?: string[] }>;
     };
 
     if (!mmRes.ok) {
       throw new Error(
-        mmJson.message ||
-          mmJson.error ||
+        extractFeexPayErrorMessage(
+          mmJson,
           `Échec requête Mobile Money FeexPay (${mmRes.status})`
+        )
       );
     }
 
     const normalized = String(mmJson.status ?? "PENDING").toUpperCase();
     if (normalized === "FAILED") {
       throw new Error(
-        mmJson.message || "Paiement refusé par l'opérateur Mobile Money."
+        extractFeexPayErrorMessage(
+          mmJson,
+          "Paiement refusé par l'opérateur Mobile Money."
+        )
       );
     }
 
     return {
       gateway: "feexpay",
-      checkoutUrl: mmJson.payment_url,
+      checkoutUrl: mmJson.payment_url || mmJson.url,
       providerReference: mmJson.reference,
       status: normalized === "SUCCESSFUL" ? "completed" : "pending",
       mode,
