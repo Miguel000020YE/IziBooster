@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminPanelClient } from "@/components/admin/admin-panel-client";
 import { AdminSyncButton } from "@/components/admin/admin-sync-button";
+import { Footer } from "@/components/footer";
 import { Navbar } from "@/components/navbar";
 import { NavbarServer } from "@/components/navbar-server";
 import { Badge } from "@/components/ui/badge";
@@ -183,6 +184,7 @@ export default function AdminPage() {
           <AdminContent />
         </Suspense>
       </main>
+      <Footer />
     </div>
   );
 }

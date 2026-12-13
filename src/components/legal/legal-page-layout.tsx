@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowRight, Lock, ShieldCheck } from "lucide-react";
+import { Footer } from "@/components/footer";
 import { Navbar } from "@/components/navbar";
 import { NavbarServer } from "@/components/navbar-server";
 import { Badge } from "@/components/ui/badge";
@@ -163,6 +164,8 @@ export function LegalPageLayout({
           </Link>
         </div>
       </main>
+
+      <Footer />
     </div>
   );
 }

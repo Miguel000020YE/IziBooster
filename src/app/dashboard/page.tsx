@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Footer } from "@/components/footer";
 import { Navbar } from "@/components/navbar";
 import { NavbarServer } from "@/components/navbar-server";
 import { DashboardClient } from "@/components/dashboard/dashboard-client";
@@ -128,6 +129,8 @@ export default function DashboardPage({
           <DashboardContent searchParams={searchParams} />
         </Suspense>
       </main>
+
+      <Footer />
     </div>
   );
 }
