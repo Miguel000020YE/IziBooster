@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { Loader2, Mail, ShieldCheck, Sparkles, User } from "lucide-react";
 import { GoogleAuthButton } from "@/components/auth/google-button";
 import { Button } from "@/components/ui/button";
@@ -233,6 +234,24 @@ export function ExpressAuthModal({
           <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
             <ShieldCheck className="size-3.5 text-emerald-600" />
             Aucun mot de passe de vos réseaux sociaux requis
+          </p>
+
+          <p className="text-center text-[10px] leading-relaxed text-muted-foreground">
+            En continuant, vous acceptez nos{" "}
+            <Link
+              href="/conditions-utilisation"
+              className="font-medium text-violet-700 hover:underline"
+            >
+              Conditions d&apos;utilisation
+            </Link>{" "}
+            et notre{" "}
+            <Link
+              href="/politique-de-confidentialite"
+              className="font-medium text-violet-700 hover:underline"
+            >
+              Politique de confidentialité
+            </Link>
+            .
           </p>
         </form>
       </div>

@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 const appUrl =
-  process.env.NEXT_PUBLIC_APP_URL || "https://izibooster.com";
+  process.env.NEXT_PUBLIC_APP_URL || "https://www.izibooster.site";
 
 export const viewport: Viewport = {
   themeColor: "#ffffff",
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     template: "%s | IziBooster",
   },
   description:
-    "Boostez votre visibilité sur TikTok, Instagram, Facebook, YouTube, Telegram, WhatsApp et X. Paiement Mobile Money (Wave, Orange Money, MTN, Moov) en FCFA (XOF) et USD.",
+    "Boostez votre visibilité sur TikTok, Instagram, Facebook, YouTube, Telegram et WhatsApp. Paiement Mobile Money (Wave, Orange Money, MTN, Moov) en FCFA (XOF) et USD.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: "/icons/icon.svg",

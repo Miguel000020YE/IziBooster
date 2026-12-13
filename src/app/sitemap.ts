@@ -4,9 +4,9 @@ import { SEO_SERVICE_PAGES } from "@/lib/catalog/fallback-services";
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl =
     process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
-    "https://izibooster.com";
+    "https://www.izibooster.site";
 
-  const lastModified = new Date("2026-12-03T00:00:00.000Z");
+  const lastModified = new Date("2026-12-13T00:00:00.000Z");
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {
@@ -32,6 +32,36 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified,
       changeFrequency: "monthly",
       priority: 0.6,
+    },
+    {
+      url: `${baseUrl}/politique-de-confidentialite`,
+      lastModified,
+      changeFrequency: "monthly",
+      priority: 0.6,
+    },
+    {
+      url: `${baseUrl}/conditions-utilisation`,
+      lastModified,
+      changeFrequency: "monthly",
+      priority: 0.6,
+    },
+    {
+      url: `${baseUrl}/cgu`,
+      lastModified,
+      changeFrequency: "monthly",
+      priority: 0.6,
+    },
+    {
+      url: `${baseUrl}/politique-remboursement`,
+      lastModified,
+      changeFrequency: "monthly",
+      priority: 0.55,
+    },
+    {
+      url: `${baseUrl}/mentions-legales`,
+      lastModified,
+      changeFrequency: "monthly",
+      priority: 0.55,
     },
   ];
 

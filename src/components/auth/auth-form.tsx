@@ -241,6 +241,28 @@ export function AuthForm({ mode }: AuthFormProps) {
           <ShieldCheck className="size-3.5 text-emerald-600" />
           Accès direct au tableau de bord
         </p>
+
+        <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
+          En continuant, vous acceptez nos{" "}
+          <Link
+            href="/conditions-utilisation"
+            className="font-medium text-violet-700 hover:underline"
+          >
+            Conditions d&apos;utilisation
+          </Link>
+          , nos{" "}
+          <Link href="/cgu" className="font-medium text-violet-700 hover:underline">
+            CGU
+          </Link>{" "}
+          et notre{" "}
+          <Link
+            href="/politique-de-confidentialite"
+            className="font-medium text-violet-700 hover:underline"
+          >
+            Politique de confidentialité
+          </Link>
+          .
+        </p>
       </CardContent>
     </Card>
   );
