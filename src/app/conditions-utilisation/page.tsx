@@ -20,7 +20,7 @@ const SECTIONS: LegalSection[] = [
   {
     title: "Description du service IziBooster",
     paragraphs: [
-      "IziBooster est une plateforme automatisée de prestations de visibilité et de marketing sur les réseaux sociaux (SMM Panel) destinée aux créateurs de contenu, marques, commerçants et agences, notamment en Afrique de l'Ouest (Bénin, Côte d'Ivoire, Sénégal, Togo) et à l'international.",
+      "IziBooster est une plateforme automatisée de prestations de visibilité et de marketing sur les réseaux sociaux destinée aux créateurs de contenu, marques, commerçants et agences, notamment en Afrique de l'Ouest (Bénin, Côte d'Ivoire, Sénégal, Togo) et à l'international.",
       "Les tarifs sont affichés de façon transparente en Francs CFA (XOF) et en Dollars US (USD) avant chaque validation.",
     ],
   },

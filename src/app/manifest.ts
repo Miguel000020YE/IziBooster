@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "IziBooster — Panel SMM Afrique de l'Ouest",
+    name: "IziBooster — Boost Réseaux Sociaux",
     short_name: "IziBooster",
     description:
-      "Boostez vos réseaux sociaux en 1 clic avec Wave, Orange Money, MTN MoMo et Moov en FCFA (XOF) et USD.",
+      "Boostez vos réseaux sociaux en 1 clic en FCFA (XOF) et USD.",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

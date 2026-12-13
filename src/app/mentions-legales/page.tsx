@@ -27,7 +27,7 @@ const SECTIONS: LegalSection[] = [
   {
     title: "Sécurité des paiements",
     paragraphs: [
-      "Les opérations de recharge par Mobile Money (Wave, Orange Money, MTN Money, Moov Money) et cartes bancaires sont traitées via des passerelles externes sécurisées (FeexPay). Toutes les signatures de webhook et requêtes serveurs sont vérifiées cryptographiquement.",
+      "Les opérations de recharge par paiement mobile et paiement en ligne sont traitées via des passerelles externes sécurisées. Toutes les signatures de webhook et requêtes serveurs sont vérifiées cryptographiquement.",
     ],
   },
   {

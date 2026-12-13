@@ -17,7 +17,7 @@ import {
 
 const BASE_URL =
   process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
-  "https://izibooster.com";
+  "https://www.izibooster.site";
 
 export function generateStaticParams() {
   return SEO_SERVICE_PAGES.map((item) => ({

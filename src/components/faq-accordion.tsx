@@ -22,7 +22,7 @@ const FAQS = [
   },
   {
     q: "Quels moyens de paiement sont acceptés ?",
-    a: "Vous pouvez recharger votre portefeuille en FCFA (XOF) ou USD via Wave, Orange Money, MTN Mobile Money, Moov Money et Carte Bancaire (Visa / Mastercard) grâce à FeexPay.",
+    a: "Vous pouvez recharger votre portefeuille en FCFA (XOF) ou USD via Mobile Money ou paiement en ligne sécurisé.",
   },
 ] as const;
 

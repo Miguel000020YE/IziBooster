@@ -32,7 +32,6 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { RechargeModal } from "@/components/wallet/recharge-modal";
-import { PAYMENT_METHODS } from "@/lib/constants/platforms";
 import { formatMoney, formatRelativeDate, formatServiceTitle } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import type { Database, OrderStatus } from "@/types/database";
@@ -198,7 +197,7 @@ export function DashboardClient({
             Bonjour, {profile.full_name || profile.email}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Gérez votre portefeuille, vos commandes SMM et vos gains d&apos;affiliation.
+            Gérez votre portefeuille, vos commandes et vos gains d&apos;affiliation.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -258,14 +257,6 @@ export function DashboardClient({
               Recharger
             </Button>
           </CardHeader>
-          <CardContent className="flex flex-wrap items-center gap-1.5 pt-0">
-            <span className="mr-1 text-xs text-muted-foreground">Accepté :</span>
-            {PAYMENT_METHODS.map((m) => (
-              <Badge key={m.id} variant="outline" className="bg-background text-[11px]">
-                {m.label}
-              </Badge>
-            ))}
-          </CardContent>
         </Card>
 
         <Card>
@@ -390,7 +381,7 @@ export function DashboardClient({
                       <p className="font-semibold">
                         {order.services?.name
                           ? formatServiceTitle(order.services.name)
-                          : "Service SMM"}
+                          : "Service"}
                       </p>
                       <p className="truncate text-xs text-muted-foreground">
                         {order.target_url}

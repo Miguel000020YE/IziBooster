@@ -26,11 +26,11 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: "IziBooster — Panel SMM Automatisé en Afrique de l'Ouest",
+    default: "IziBooster — Boost Réseaux Sociaux en Afrique",
     template: "%s | IziBooster",
   },
   description:
-    "Boostez votre visibilité sur TikTok, Instagram, Facebook, YouTube, Telegram et WhatsApp. Paiement Mobile Money (Wave, Orange Money, MTN, Moov) en FCFA (XOF) et USD.",
+    "Boostez votre visibilité sur TikTok, Instagram, Facebook, YouTube, Telegram et WhatsApp en FCFA (XOF) et USD.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: "/icons/icon.svg",

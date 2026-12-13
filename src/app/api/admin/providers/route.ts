@@ -44,7 +44,7 @@ export async function POST(request: Request) {
           error:
             err instanceof Error
               ? `Connexion fournisseur échouée : ${err.message}`
-              : "Impossible de contacter le fournisseur SMM.",
+              : "Impossible de contacter le fournisseur.",
         },
         { status: 502 }
       );

@@ -13,9 +13,9 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "Tarifs & Catalogue des Services SMM",
+  title: "Tarifs & Catalogue des Services",
   description:
-    "Consultez tous nos tarifs SMM en FCFA (XOF) et USD pour TikTok, Instagram, Facebook, YouTube, Telegram, WhatsApp et X.",
+    "Consultez tous nos tarifs en FCFA (XOF) et USD pour TikTok, Instagram, Facebook, YouTube, Telegram et WhatsApp.",
 };
 
 async function loadCatalogServices(): Promise<PublicService[]> {
@@ -53,7 +53,7 @@ export default function TarifsPage() {
         <section className="space-y-3">
           <Badge variant="secondary">Catalogue temps réel • XOF &amp; USD</Badge>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            Tarifs &amp; Services SMM
+            Tarifs &amp; Services
           </h1>
           <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
             Comparez nos services par plateforme, délai moyen et garantie Refill,

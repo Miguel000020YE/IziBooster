@@ -24,7 +24,7 @@ const SECTIONS: LegalSection[] = [
   {
     title: "Recharges de portefeuille et litiges de paiement",
     paragraphs: [
-      "Si un paiement Mobile Money ou par carte bancaire a été débité mais n'apparaît pas encore dans votre portefeuille après 5 minutes, contactez immédiatement support@izibooster.site avec votre référence de transaction afin que notre équipe vérifie et crédite votre solde après contrôle auprès de FeexPay.",
+      "Si un paiement a été débité mais n'apparaît pas encore dans votre portefeuille après 5 minutes, contactez immédiatement support@izibooster.site avec votre référence de transaction afin que notre équipe vérifie et crédite votre solde.",
       "Les dépôts crédités et disponibles sur le portefeuille sont utilisables librement sur tout le catalogue IziBooster.",
     ],
   },
@@ -37,7 +37,7 @@ const SECTIONS: LegalSection[] = [
   {
     title: "Sécurité anti-fraude et zéro abonnement caché",
     paragraphs: [
-      "IziBooster fonctionne uniquement par prépaiement à la demande : aucun prélèvement récurrent ni abonnement automatique n'est jamais appliqué à votre compte Mobile Money ou à votre carte bancaire.",
+      "IziBooster fonctionne uniquement par prépaiement à la demande : aucun prélèvement récurrent ni abonnement automatique n'est jamais appliqué à votre compte.",
     ],
   },
 ];

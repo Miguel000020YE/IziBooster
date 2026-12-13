@@ -215,7 +215,7 @@ export async function POST(request: Request) {
           error:
             smmError instanceof Error
               ? `Commande annulée et remboursée : ${smmError.message}`
-              : "Erreur fournisseur SMM : commande remboursée.",
+              : "Erreur fournisseur : commande remboursée.",
         },
         { status: 502 }
       );

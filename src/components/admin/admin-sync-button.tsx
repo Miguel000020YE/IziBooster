@@ -44,7 +44,7 @@ export function AdminSyncButton() {
         ) : (
           <RefreshCw className="size-4" />
         )}
-        Synchroniser les statuts SMM
+        Synchroniser les statuts
       </Button>
     </div>
   );

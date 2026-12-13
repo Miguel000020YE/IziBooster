@@ -47,9 +47,6 @@ export const SMM_PLATFORMS: readonly PlatformMeta[] = [
 ] as const;
 
 export const PAYMENT_METHODS = [
-  { id: "wave", label: "Wave" },
-  { id: "orange_money", label: "Orange Money" },
-  { id: "mtn_momo", label: "MTN MoMo" },
-  { id: "moov_money", label: "Moov Money" },
-  { id: "card", label: "Carte Bancaire" },
+  { id: "mobile_money", label: "Mobile Money" },
+  { id: "card", label: "Visa / Mastercard" },
 ] as const;

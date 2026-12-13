@@ -47,7 +47,7 @@ async function AdminContent() {
               Administration IziBooster
             </h1>
             <p className="text-sm text-muted-foreground">
-              Gestion des fournisseurs SMM v2, tarification, clients, commandes et tickets.
+              Gestion des fournisseurs API v2, tarification, clients, commandes et tickets.
             </p>
           </div>
           <AdminSyncButton />
@@ -143,7 +143,7 @@ async function AdminContent() {
             Administration IziBooster
           </h1>
           <p className="text-sm text-muted-foreground">
-            Gestion des fournisseurs SMM v2, tarification, clients, commandes et tickets.
+            Gestion des fournisseurs API v2, tarification, clients, commandes et tickets.
           </p>
         </div>
         <AdminSyncButton />

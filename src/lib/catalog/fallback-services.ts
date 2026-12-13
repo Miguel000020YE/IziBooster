@@ -195,10 +195,10 @@ export const SEO_SERVICE_PAGES: SeoServicePageDef[] = [
     platform: "tiktok",
     slug: "acheter-followers-tiktok",
     serviceId: "10000000-0000-0000-0000-000000000001",
-    h1: "Acheter des Followers TikTok en Afrique de l'Ouest (Wave & Orange Money)",
-    metaTitle: "Acheter Followers TikTok pas cher en FCFA | Wave & Orange Money",
+    h1: "Acheter des Followers TikTok en Afrique de l'Ouest",
+    metaTitle: "Acheter Followers TikTok pas cher en FCFA",
     metaDescription:
-      "Boostez votre compte TikTok dès maintenant avec des abonnés haute qualité garantis 30 jours. Paiement instantané par Wave, Orange Money, MTN MoMo et Moov.",
+      "Boostez votre compte TikTok dès maintenant avec des abonnés haute qualité garantis 30 jours. Paiement instantané en FCFA et USD.",
     intro:
       "Développez votre crédibilité sur TikTok au Sénégal, en Côte d'Ivoire, au Bénin et au Togo grâce à une livraison progressive, sécurisée et sans mot de passe.",
     faqs: [
@@ -208,9 +208,9 @@ export const SEO_SERVICE_PAGES: SeoServicePageDef[] = [
           "Jamais. Seul le lien public de votre profil ou vidéo TikTok est nécessaire pour lancer la livraison.",
       },
       {
-        question: "Quels moyens de paiement sont acceptés en FCFA ?",
+        question: "Comment recharger mon portefeuille en FCFA ?",
         answer:
-          "Vous pouvez recharger votre portefeuille IziBooster via Wave, Orange Money, MTN MoMo, Moov Money ou carte bancaire.",
+          "Vous pouvez recharger votre portefeuille IziBooster directement en ligne en quelques secondes.",
       },
       {
         question: "Que se passe-t-il en cas de baisse d'abonnés ?",
@@ -249,7 +249,7 @@ export const SEO_SERVICE_PAGES: SeoServicePageDef[] = [
     h1: "Acheter des Likes TikTok Réels en FCFA",
     metaTitle: "Acheter Likes TikTok Rapides en FCFA",
     metaDescription:
-      "Boostez l'engagement de vos vidéos TikTok avec des likes stables et naturels. Paiement Wave, Orange Money et MTN MoMo.",
+      "Boostez l'engagement de vos vidéos TikTok avec des likes stables et naturels en FCFA et USD.",
     intro:
       "Augmentez le taux d'engagement de vos publications TikTok pour maximiser vos chances d'apparaître dans les tendances.",
     faqs: [
@@ -265,7 +265,7 @@ export const SEO_SERVICE_PAGES: SeoServicePageDef[] = [
     slug: "acheter-followers-instagram",
     serviceId: "10000000-0000-0000-0000-000000000004",
     h1: "Acheter des Followers Instagram Garantis 60 Jours",
-    metaTitle: "Acheter Followers Instagram en FCFA (Wave, Orange Money)",
+    metaTitle: "Acheter Followers Instagram en FCFA",
     metaDescription:
       "Augmentez vos abonnés Instagram pour votre boutique ou marque personnelle. Livraison rapide, garantie Refill 60 jours et paiement Mobile Money.",
     intro:
@@ -277,7 +277,7 @@ export const SEO_SERVICE_PAGES: SeoServicePageDef[] = [
           "Oui, votre profil doit être en mode public pendant toute la durée de la livraison.",
       },
       {
-        question: "Comment payer par Wave ou Orange Money ?",
+        question: "Comment payer ma commande en FCFA ?",
         answer:
           "Rechargez votre portefeuille IziBooster en FCFA puis validez votre commande instantanément.",
       },
@@ -308,7 +308,7 @@ export const SEO_SERVICE_PAGES: SeoServicePageDef[] = [
     h1: "Acheter des Abonnés Page Facebook en Afrique de l'Ouest",
     metaTitle: "Acheter Abonnés Page Facebook en FCFA",
     metaDescription:
-      "Développez votre page Facebook business avec des abonnés rapides payables par Mobile Money (Wave, Orange Money, MTN, Moov).",
+      "Développez votre page Facebook business avec des abonnés rapides payables par Mobile Money.",
     intro:
       "Indispensable pour rassurer vos acheteurs sur Facebook Marketplace et vos campagnes publicitaires locales.",
     faqs: [
@@ -342,7 +342,7 @@ export const SEO_SERVICE_PAGES: SeoServicePageDef[] = [
     slug: "acheter-membres-telegram",
     serviceId: "10000000-0000-0000-0000-000000000008",
     h1: "Acheter des Membres pour Canal & Groupe Telegram",
-    metaTitle: "Acheter Membres Telegram en FCFA (Wave & Orange Money)",
+    metaTitle: "Acheter Membres Telegram en FCFA",
     metaDescription:
       "Faites grandir votre communauté Telegram rapidement avec une livraison fiable et un paiement Mobile Money en FCFA.",
     intro:
@@ -380,7 +380,7 @@ export const SEO_SERVICE_PAGES: SeoServicePageDef[] = [
     h1: "Acheter des Followers X (Twitter) en FCFA",
     metaTitle: "Acheter Followers X (Twitter) en FCFA",
     metaDescription:
-      "Renforcez votre autorité sur X (Twitter) avec des abonnés rapides et garantis, payables par Wave, Orange Money et MTN MoMo.",
+      "Renforcez votre autorité avec des abonnés rapides et garantis, payables en FCFA et USD.",
     intro:
       "Accélérez la croissance de votre profil X pour vos marques, créateurs et projets Web3.",
     faqs: [

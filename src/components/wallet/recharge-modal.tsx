@@ -67,7 +67,7 @@ export function RechargeModal({
   const [amount, setAmount] = React.useState<number>(
     defaultAmount ?? (currency === "USD" ? 10 : 5000)
   );
-  const [paymentMethod, setPaymentMethod] = React.useState<string>("wave");
+  const [paymentMethod, setPaymentMethod] = React.useState<string>("mobile_money");
   const [countryCode, setCountryCode] = React.useState<string>("229");
   const [phoneInput, setPhoneInput] = React.useState<string>("");
   const [loading, setLoading] = React.useState(false);
@@ -249,7 +249,7 @@ export function RechargeModal({
           Recharger mon portefeuille
         </DialogTitle>
         <DialogDescription>
-          Paiement sécurisé via FeexPay : Wave, Orange Money, MTN MoMo, Moov ou Carte.
+          Paiement instantané et sécurisé pour créditer votre solde.
         </DialogDescription>
       </DialogHeader>
 

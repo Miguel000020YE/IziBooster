@@ -277,11 +277,11 @@ export function AdminPanelClient({
         </Card>
       </div>
 
-      {/* Fournisseurs SMM */}
+      {/* Fournisseurs */}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Fournisseurs SMM API v2</CardTitle>
+            <CardTitle className="text-lg">Fournisseurs API v2</CardTitle>
             <CardDescription>
               Grossistes connectés pour l&apos;envoi automatique des commandes.
             </CardDescription>
@@ -348,7 +348,7 @@ export function AdminPanelClient({
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Ajouter un fournisseur SMM</CardTitle>
+            <CardTitle className="text-lg">Ajouter un fournisseur</CardTitle>
             <CardDescription>
               Test de connexion automatique via l&apos;action{" "}
               <code className="font-mono">balance</code>.

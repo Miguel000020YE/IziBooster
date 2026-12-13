@@ -27,7 +27,7 @@ const SECTIONS: LegalSection[] = [
       "Authentification par e-mail : votre adresse e-mail, votre nom d'affichage (optionnel) et un mot de passe chiffré (hashé) géré par Supabase Auth.",
       "Connexion avec Google (« Continuer avec Google ») : lorsque vous choisissez de vous connecter via Google OAuth 2.0, nous accédons uniquement aux informations de base autorisées par les scopes standards (openid, email, profile), soit votre adresse e-mail, votre nom complet et votre photo de profil Google.",
       "Données de commande : le lien public de votre profil ou publication (ex. lien TikTok, Instagram, Facebook, YouTube, Telegram ou WhatsApp), la quantité commandée et l'historique de vos transactions.",
-      "Données de paiement : les transactions Mobile Money (Wave, Orange Money, MTN Money, Moov Money) et cartes bancaires sont traitées exclusivement par notre prestataire de paiement agréé (FeexPay). IziBooster ne collecte ni ne stocke jamais vos codes PIN Mobile Money ou numéros de carte bancaire.",
+      "Données de paiement : les transactions de recharge sont traitées exclusivement par nos prestataires de paiement agréés. IziBooster ne collecte ni ne stocke jamais vos codes secrets ou données financières sensibles.",
     ],
   },
   {

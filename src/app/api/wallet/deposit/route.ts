@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Currency } from "@/types/database";
 
 const ALLOWED_METHODS = new Set([
+  "mobile_money",
   "wave",
   "orange_money",
   "mtn_momo",
@@ -55,7 +56,7 @@ export async function POST(request: Request) {
 
   const currency: Currency = body.currency === "USD" ? "USD" : "XOF";
   const amount = Number(body.amount ?? 0);
-  const paymentMethod = body.paymentMethod ?? "wave";
+  const paymentMethod = body.paymentMethod ?? "mobile_money";
   const cleanPhone = (body.phoneNumber ?? "").replace(/\D/g, "");
   const minAmount = currency === "USD" ? 1 : 500;
 

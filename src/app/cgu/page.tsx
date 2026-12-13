@@ -25,7 +25,7 @@ const SECTIONS: LegalSection[] = [
     bullets: [
       "Étape 1 & 2 : choix du réseau social, du type de service et du niveau de qualité avec affichage du prix unitaire pour 1 000 unités.",
       "Étape 3 : choix de la quantité exacte, saisie du lien public et vérification du solde disponible.",
-      "Recharge préalable : si le solde est insuffisant, le client peut recharger son portefeuille au montant souhaité via Wave, Orange Money, MTN Money, Moov Money ou carte bancaire avant de passer à l'étape finale.",
+      "Recharge préalable : si le solde est insuffisant, le client peut recharger son portefeuille au montant souhaité via nos moyens de paiement en ligne sécurisés avant de passer à l'étape finale.",
       "Étape 4 : récapitulatif complet et confirmation définitive déclenchant le débit du portefeuille et l'envoi de la commande.",
     ],
   },
