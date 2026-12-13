@@ -7,57 +7,91 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ClipboardPaste,
   Clock,
+  Eye,
+  Heart,
   Info,
   Loader2,
+  MessageSquare,
+  Minus,
   Plus,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
+  Users,
   Wallet,
-  Zap,
 } from "lucide-react";
 import { ExpressAuthModal } from "@/components/auth/express-auth-modal";
 import { PlatformIcon } from "@/components/icons/platform-icon";
 import { useAppPreferences } from "@/components/providers/app-preferences";
-import { RechargeModal } from "@/components/wallet/recharge-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RechargeModal } from "@/components/wallet/recharge-modal";
 import type { PublicService } from "@/lib/catalog/fallback-services";
 import { SMM_PLATFORMS } from "@/lib/constants/platforms";
-import { computeOrderPrice, formatMoney, formatServiceTitle } from "@/lib/format";
+import {
+  computeOrderPrice,
+  formatMoney,
+  formatServiceTitle,
+} from "@/lib/format";
 import type { SmmPlatform } from "@/types/database";
 
 const PENDING_ORDER_STORAGE_KEY = "izibooster_pending_order";
-const DRAFT_EVENT = "izibooster:draft-change";
+
+const PLATFORM_TILE_STYLE: Record<SmmPlatform, string> = {
+  tiktok: "bg-zinc-950 text-white",
+  instagram: "bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white",
+  facebook: "bg-blue-600 text-white",
+  telegram: "bg-sky-500 text-white",
+  youtube: "bg-red-600 text-white",
+  whatsapp: "bg-emerald-500 text-white",
+  x: "bg-neutral-900 text-white",
+};
+
+const CATEGORY_LABEL_FR: Record<string, string> = {
+  Followers: "Abonnés",
+  Subscribers: "Abonnés",
+  Members: "Membres",
+  Likes: "J'aime",
+  Views: "Vues",
+  Comments: "Commentaires",
+  Shares: "Partages",
+  Saves: "Sauvegardes",
+};
+
+function getCategoryIcon(category: string) {
+  const lower = category.toLowerCase();
+  if (lower.includes("like") || lower.includes("aime")) return Heart;
+  if (lower.includes("view") || lower.includes("vue")) return Eye;
+  if (lower.includes("comment")) return MessageSquare;
+  if (
+    lower.includes("follow") ||
+    lower.includes("sub") ||
+    lower.includes("mem") ||
+    lower.includes("abonn")
+  ) {
+    return Users;
+  }
+  return Sparkles;
+}
+
+function getCategoryLabel(category: string, isEn: boolean): string {
+  if (isEn) return category;
+  return CATEGORY_LABEL_FR[category] ?? category;
+}
 
 interface PendingOrderDraft {
   platform: SmmPlatform;
+  category: string;
   serviceId: string;
   targetUrl: string;
   quantity: number;
-}
-
-function subscribeDraft(callback: () => void) {
-  window.addEventListener(DRAFT_EVENT, callback);
-  return () => window.removeEventListener(DRAFT_EVENT, callback);
-}
-
-function getDraftSnapshot(): string | null {
-  try {
-    return sessionStorage.getItem(PENDING_ORDER_STORAGE_KEY);
-  } catch {
-    return null;
-  }
 }
 
 interface ExpressOrderFunnelProps {
@@ -81,153 +115,119 @@ export function ExpressOrderFunnel({
   const { currency, locale } = useAppPreferences();
   const isEn = locale === "en";
 
-  const rawDraft = React.useSyncExternalStore(
-    subscribeDraft,
-    getDraftSnapshot,
-    () => null
+  const preselectedService = React.useMemo(
+    () =>
+      initialServiceId
+        ? services.find((s) => s.id === initialServiceId) ?? null
+        : null,
+    [services, initialServiceId]
   );
 
-  const savedDraft = React.useMemo<PendingOrderDraft | null>(() => {
-    if (!rawDraft) return null;
-    try {
-      const parsed = JSON.parse(rawDraft) as PendingOrderDraft;
-      if (initialServiceId && parsed.serviceId !== initialServiceId) {
-        return null;
-      }
-      return parsed;
-    } catch {
-      return null;
-    }
-  }, [rawDraft, initialServiceId]);
+  const [step, setStep] = React.useState<1 | 2 | 3 | 4>(
+    preselectedService ? 3 : 1
+  );
+  const [step2Sub, setStep2Sub] = React.useState<"category" | "option">(
+    preselectedService ? "option" : "category"
+  );
 
-  const [platformOverride, setPlatformOverride] =
-    React.useState<SmmPlatform | null>(null);
-  const [serviceIdOverride, setServiceIdOverride] =
-    React.useState<string | null>(null);
-  const [targetUrlOverride, setTargetUrlOverride] =
-    React.useState<string | null>(null);
-  const [quantityOverride, setQuantityOverride] =
-    React.useState<number | null>(null);
+  const [selectedPlatform, setSelectedPlatform] = React.useState<SmmPlatform>(
+    preselectedService?.platform ?? initialPlatform
+  );
+  const [selectedCategory, setSelectedCategory] = React.useState<string>(
+    preselectedService?.category ?? ""
+  );
+  const [selectedServiceId, setSelectedServiceId] = React.useState<string>(
+    preselectedService?.id ?? ""
+  );
+  const [targetUrl, setTargetUrl] = React.useState<string>("");
+  const [quantity, setQuantity] = React.useState<number>(
+    preselectedService
+      ? Math.max(preselectedService.min_quantity, 100)
+      : 100
+  );
 
-  const selectedPlatform =
-    platformOverride ?? savedDraft?.platform ?? initialPlatform;
+  const [authedOverride, setAuthedOverride] = React.useState<boolean | null>(null);
+  const [liveBalanceOverride, setLiveBalanceOverride] = React.useState<{
+    xof: number;
+    usd: number;
+  } | null>(null);
+
+  const authed = authedOverride ?? isAuthenticated;
+  const liveBalance = liveBalanceOverride ?? {
+    xof: walletBalanceXof,
+    usd: walletBalanceUsd,
+  };
+
+  const [authModalOpen, setAuthModalOpen] = React.useState(false);
+  const [rechargeModalOpen, setRechargeModalOpen] = React.useState(false);
+  const [submitting, setSubmitting] = React.useState(false);
+  const [completedOrderId, setCompletedOrderId] = React.useState<string | null>(
+    null
+  );
+  const [stepError, setStepError] = React.useState<string | null>(null);
 
   const platformServices = React.useMemo(
     () => services.filter((s) => s.platform === selectedPlatform),
     [services, selectedPlatform]
   );
 
+  const categoryGroups = React.useMemo(() => {
+    const map = new Map<string, PublicService[]>();
+    for (const svc of platformServices) {
+      const cat = svc.category || "Services";
+      const list = map.get(cat) ?? [];
+      list.push(svc);
+      map.set(cat, list);
+    }
+    return Array.from(map.entries()).map(([category, items]) => {
+      const minRateXof = Math.min(...items.map((i) => Number(i.sale_rate_xof)));
+      const minRateUsd = Math.min(...items.map((i) => Number(i.sale_rate_usd)));
+      return {
+        category,
+        items,
+        minRateXof,
+        minRateUsd,
+      };
+    });
+  }, [platformServices]);
+
+  const optionServices = React.useMemo(() => {
+    if (!selectedCategory) return platformServices;
+    const matched = platformServices.filter(
+      (s) => s.category === selectedCategory
+    );
+    return matched.length > 0 ? matched : platformServices;
+  }, [platformServices, selectedCategory]);
+
   const selectedService = React.useMemo(() => {
-    const candidateId =
-      serviceIdOverride ?? savedDraft?.serviceId ?? initialServiceId;
     return (
-      platformServices.find((s) => s.id === candidateId) ??
+      optionServices.find((s) => s.id === selectedServiceId) ??
+      optionServices[0] ??
       platformServices[0] ??
       services[0]
     );
-  }, [
-    platformServices,
-    serviceIdOverride,
-    savedDraft?.serviceId,
-    initialServiceId,
-    services,
-  ]);
+  }, [optionServices, selectedServiceId, platformServices, services]);
 
-  const targetUrl = targetUrlOverride ?? savedDraft?.targetUrl ?? "";
-  const quantity =
-    quantityOverride ??
-    savedDraft?.quantity ??
-    (selectedService?.min_quantity
-      ? Math.max(selectedService.min_quantity, 1000)
-      : 1000);
+  const activePlatformMeta = SMM_PLATFORMS.find(
+    (p) => p.id === selectedPlatform
+  );
 
-  const [authModalOpen, setAuthModalOpen] = React.useState(false);
-  const [rechargeModalOpen, setRechargeModalOpen] = React.useState(false);
-  const [categoryFilter, setCategoryFilter] = React.useState<string>("all");
-  const [submitting, setSubmitting] = React.useState(false);
-  const [feedback, setFeedback] = React.useState<{
-    type: "success" | "error" | "insufficient";
-    message: string;
-  } | null>(null);
+  const minQ = selectedService?.min_quantity ?? 50;
+  const maxQ = selectedService?.max_quantity ?? 100000;
 
-  const platformCategories = React.useMemo(() => {
-    const unique = Array.from(
-      new Set(platformServices.map((s) => s.category).filter(Boolean))
-    );
-    return unique;
-  }, [platformServices]);
-
-  const visibleServices = React.useMemo(() => {
-    if (categoryFilter === "all") return platformServices;
-    const filtered = platformServices.filter(
-      (s) => s.category === categoryFilter
-    );
-    return filtered.length > 0 ? filtered : platformServices;
-  }, [platformServices, categoryFilter]);
-
-  const activeWalletBalance =
-    currency === "USD" ? walletBalanceUsd : walletBalanceXof;
-
-  function setSelectedPlatform(platform: SmmPlatform) {
-    setPlatformOverride(platform);
-  }
-  function setSelectedServiceId(id: string) {
-    setServiceIdOverride(id);
-  }
-  function setTargetUrl(url: string) {
-    setTargetUrlOverride(url);
-  }
-  function setQuantity(next: number | ((prev: number) => number)) {
-    if (typeof next === "function") {
-      setQuantityOverride((prev) => next(prev ?? quantity));
-    } else {
-      setQuantityOverride(next);
-    }
-  }
-
-  // Synchronise le service et la quantité min/max lors du changement de plateforme
-  function handlePlatformSelect(platform: SmmPlatform) {
-    setSelectedPlatform(platform);
-    setCategoryFilter("all");
-    setFeedback(null);
-    const first = services.find((s) => s.platform === platform);
-    if (first) {
-      setSelectedServiceId(first.id);
-      setQuantity((prev) =>
-        Math.min(first.max_quantity, Math.max(first.min_quantity, prev))
-      );
-    }
-  }
-
-  function handleServiceChange(serviceId: string) {
-    setSelectedServiceId(serviceId);
-    setFeedback(null);
-    const svc = services.find((s) => s.id === serviceId);
-    if (svc) {
-      setQuantity((prev) =>
-        Math.min(svc.max_quantity, Math.max(svc.min_quantity, prev))
-      );
-    }
-  }
-
-  const linkValidation = React.useMemo(() => {
-    const trimmed = targetUrl.trim();
-    if (!trimmed) return { touched: false, valid: false };
-
-    if (!selectedService?.link_regex) {
-      return {
-        touched: true,
-        valid: /^https?:\/\/.+\..+/i.test(trimmed),
-      };
-    }
-
-    try {
-      const regex = new RegExp(selectedService.link_regex, "i");
-      return { touched: true, valid: regex.test(trimmed) };
-    } catch {
-      return { touched: true, valid: /^https?:\/\/.+/i.test(trimmed) };
-    }
-  }, [targetUrl, selectedService]);
+  const presetQuantities = React.useMemo(() => {
+    const base =
+      minQ <= 100
+        ? [100, 500, 1000, 2500]
+        : [minQ, Math.max(minQ * 2, 1000), 2500, 5000];
+    return Array.from(
+      new Set(
+        base
+          .map((q) => Math.min(maxQ, Math.max(minQ, q)))
+          .sort((a, b) => a - b)
+      )
+    ).slice(0, 4);
+  }, [minQ, maxQ]);
 
   const ratePerThousand = selectedService
     ? currency === "USD"
@@ -236,24 +236,178 @@ export function ExpressOrderFunnel({
     : 0;
 
   const estimatedPrice = computeOrderPrice(quantity, ratePerThousand, currency);
+  const currentWalletBalance =
+    currency === "USD" ? liveBalance.usd : liveBalance.xof;
+  const missingAmount = Math.max(0, estimatedPrice - currentWalletBalance);
+  const hasEnoughBalance = authed && currentWalletBalance >= estimatedPrice;
+
+  const linkValidation = React.useMemo(() => {
+    const trimmed = targetUrl.trim();
+    if (!trimmed) return { touched: false, valid: false };
+    if (!selectedService?.link_regex) {
+      return {
+        touched: true,
+        valid: /^https?:\/\/.+\..+/i.test(trimmed),
+      };
+    }
+    try {
+      const regex = new RegExp(selectedService.link_regex, "i");
+      return { touched: true, valid: regex.test(trimmed) };
+    } catch {
+      return { touched: true, valid: /^https?:\/\/.+/i.test(trimmed) };
+    }
+  }, [targetUrl, selectedService]);
+
+  const fetchLatestBalance = React.useCallback(async () => {
+    try {
+      const res = await fetch("/api/wallet/balance", { cache: "no-store" });
+      if (!res.ok) return null;
+      const data = (await res.json()) as {
+        balanceXof?: number;
+        balanceUsd?: number;
+      };
+      const updated = {
+        xof: Number(data.balanceXof ?? 0),
+        usd: Number(data.balanceUsd ?? 0),
+      };
+      setLiveBalanceOverride(updated);
+      setAuthedOverride(true);
+      return updated;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  function handleSelectPlatform(platform: SmmPlatform) {
+    setSelectedPlatform(platform);
+    setSelectedCategory("");
+    setSelectedServiceId("");
+    setStepError(null);
+    setCompletedOrderId(null);
+    setStep2Sub("category");
+    setStep(2);
+  }
+
+  function handleSelectCategory(category: string, items: PublicService[]) {
+    setSelectedCategory(category);
+    const first = items[0];
+    if (first) {
+      setSelectedServiceId(first.id);
+      setQuantity(Math.min(first.max_quantity, Math.max(first.min_quantity, 100)));
+    }
+    setStepError(null);
+    setStep2Sub("option");
+  }
+
+  function handleSelectOption(svc: PublicService) {
+    setSelectedServiceId(svc.id);
+    setSelectedCategory(svc.category);
+    setQuantity((prev) =>
+      Math.min(svc.max_quantity, Math.max(svc.min_quantity, prev))
+    );
+    setStepError(null);
+    setStep(3);
+  }
+
+  function handleGoBack() {
+    setStepError(null);
+    if (step === 4 && !completedOrderId) {
+      setStep(3);
+      return;
+    }
+    if (step === 3) {
+      setStep(2);
+      setStep2Sub("option");
+      return;
+    }
+    if (step === 2 && step2Sub === "option") {
+      setStep2Sub("category");
+      return;
+    }
+    if (step === 2 && step2Sub === "category") {
+      setStep(1);
+    }
+  }
+
+  function persistDraft() {
+    if (!selectedService) return;
+    const draft: PendingOrderDraft = {
+      platform: selectedPlatform,
+      category: selectedCategory || selectedService.category,
+      serviceId: selectedService.id,
+      targetUrl: targetUrl.trim(),
+      quantity,
+    };
+    try {
+      sessionStorage.setItem(PENDING_ORDER_STORAGE_KEY, JSON.stringify(draft));
+    } catch {
+      // ignore
+    }
+  }
 
   async function handlePasteClipboard() {
     try {
       const text = await navigator.clipboard.readText();
-      if (text) setTargetUrl(text.trim());
+      if (text) {
+        setTargetUrl(text.trim());
+        setStepError(null);
+      }
     } catch {
-      setFeedback({
-        type: "error",
-        message: "Accès au presse-papiers refusé par le navigateur. Collez manuellement (Ctrl+V).",
-      });
+      setStepError(
+        "Accès au presse-papiers refusé. Collez votre lien manuellement (Ctrl+V)."
+      );
     }
   }
 
-  async function submitOrderRequest() {
+  async function handleContinueToStep4() {
+    setStepError(null);
     if (!selectedService) return;
 
+    if (!linkValidation.valid) {
+      setStepError(
+        isEn
+          ? `Please enter a valid ${activePlatformMeta?.label ?? ""} link.`
+          : `Veuillez saisir un lien ${activePlatformMeta?.label ?? ""} valide.`
+      );
+      return;
+    }
+
+    if (quantity < minQ || quantity > maxQ) {
+      setStepError(
+        `La quantité doit être comprise entre ${minQ.toLocaleString("fr-FR")} et ${maxQ.toLocaleString("fr-FR")}.`
+      );
+      return;
+    }
+
+    persistDraft();
+
+    if (!authed) {
+      setAuthModalOpen(true);
+      return;
+    }
+
+    const latest = await fetchLatestBalance();
+    const effectiveBalance = latest
+      ? currency === "USD"
+        ? latest.usd
+        : latest.xof
+      : currentWalletBalance;
+
+    if (effectiveBalance < estimatedPrice) {
+      setStepError(
+        `Solde insuffisant (${formatMoney(effectiveBalance, currency)}). Rechargez votre compte pour passer à l'étape 4.`
+      );
+      setRechargeModalOpen(true);
+      return;
+    }
+
+    setStep(4);
+  }
+
+  async function handleConfirmOrder() {
+    if (!selectedService) return;
     setSubmitting(true);
-    setFeedback(null);
+    setStepError(null);
 
     try {
       const response = await fetch("/api/orders", {
@@ -275,275 +429,250 @@ export function ExpressOrderFunnel({
       };
 
       if (response.status === 401) {
-        persistDraft();
+        setAuthedOverride(false);
         setAuthModalOpen(true);
         return;
       }
 
       if (response.status === 402 || data.code === "insufficient_balance") {
-        setFeedback({
-          type: "insufficient",
-          message:
-            data.error ||
-            "Solde insuffisant pour cette commande. Rechargez votre portefeuille en 10s via Wave ou Orange Money.",
-        });
+        setStep(3);
+        setStepError(
+          data.error ||
+            "Votre compte doit être rechargé pour passer à l'étape 4."
+        );
+        setRechargeModalOpen(true);
         return;
       }
 
-      if (!response.ok || !data.ok) {
-        setFeedback({
-          type: "error",
-          message: data.error || "Impossible d'envoyer la commande.",
-        });
+      if (!response.ok || !data.ok || !data.orderId) {
+        setStepError(data.error || "Impossible de confirmer la commande.");
         return;
       }
 
       try {
         sessionStorage.removeItem(PENDING_ORDER_STORAGE_KEY);
-        window.dispatchEvent(new Event(DRAFT_EVENT));
       } catch {
         // ignore
       }
 
-      setFeedback({
-        type: "success",
-        message: `Commande confirmée (#${data.orderId?.slice(0, 8)}) ! Suivez la livraison en direct depuis votre tableau de bord.`,
-      });
+      setCompletedOrderId(data.orderId);
+      void fetchLatestBalance();
       router.refresh();
     } catch {
-      setFeedback({
-        type: "error",
-        message: "Erreur réseau lors de l'envoi de la commande.",
-      });
+      setStepError("Erreur réseau lors de l'envoi de la commande.");
     } finally {
       setSubmitting(false);
     }
   }
 
-  function persistDraft() {
-    if (!selectedService) return;
-    const draft: PendingOrderDraft = {
-      platform: selectedPlatform,
-      serviceId: selectedService.id,
-      targetUrl: targetUrl.trim(),
-      quantity,
-    };
-    try {
-      sessionStorage.setItem(PENDING_ORDER_STORAGE_KEY, JSON.stringify(draft));
-      window.dispatchEvent(new Event(DRAFT_EVENT));
-    } catch {
-      // ignore
-    }
+  function handleResetWizard() {
+    setCompletedOrderId(null);
+    setStepError(null);
+    setTargetUrl("");
+    setSelectedCategory("");
+    setSelectedServiceId("");
+    setStep2Sub("category");
+    setStep(1);
   }
 
-  async function handleOrderSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setFeedback(null);
+  const showBackArrow =
+    (step === 2 || step === 3 || (step === 4 && !completedOrderId));
 
-    if (!selectedService) return;
-
-    if (!linkValidation.valid) {
-      setFeedback({
-        type: "error",
-        message:
-          "Veuillez saisir un lien valide correspondant à la plateforme choisie.",
-      });
-      return;
-    }
-
-    if (
-      quantity < selectedService.min_quantity ||
-      quantity > selectedService.max_quantity
-    ) {
-      setFeedback({
-        type: "error",
-        message: `La quantité doit être comprise entre ${selectedService.min_quantity} et ${selectedService.max_quantity}.`,
-      });
-      return;
-    }
-
-    persistDraft();
-
-    if (!isAuthenticated) {
-      setAuthModalOpen(true);
-      return;
-    }
-
-    await submitOrderRequest();
-  }
-
-  const activePlatformMeta = SMM_PLATFORMS.find(
-    (p) => p.id === selectedPlatform
+  const categoryTitle = getCategoryLabel(
+    selectedCategory || selectedService?.category || "Services",
+    isEn
   );
 
-  const minQ = selectedService?.min_quantity ?? 50;
-  const maxQ = selectedService?.max_quantity ?? 100000;
-  const quickPresets = [500, 1000, 5000, 10000].filter(
-    (q) => q >= minQ && q <= maxQ
+  const recommendedRecharge = Math.max(
+    currency === "USD" ? 1 : 500,
+    Math.ceil(missingAmount > 0 ? missingAmount : estimatedPrice)
   );
 
   return (
     <Card
       id="commander"
-      className="relative border-violet-200/90 bg-white shadow-[0_18px_45px_-20px_rgba(124,58,237,0.2)]"
+      className="relative border-violet-200/90 bg-white shadow-[0_18px_45px_-20px_rgba(124,58,237,0.18)]"
     >
-      <CardHeader className="border-b border-violet-100 pb-4">
+      {/* Barre supérieure : retour + Étape X sur 4 + 4 barres de progression + Solde */}
+      <div className="border-b border-violet-100 px-5 pt-5 pb-4 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-xl font-extrabold text-[#120d26]">
-              <span className="flex size-7 items-center justify-center rounded-full bg-violet-100 text-violet-700">
-                <Zap className="size-4" />
-              </span>
-              {isEn ? "Express Order Funnel" : "Tunnel d'achat express"}
-            </CardTitle>
-            <CardDescription>
-              {isEn
-                ? "Configure your boost in 4 steps."
-                : "Configurez votre boost en 4 étapes."}
-            </CardDescription>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {isAuthenticated ? (
+          <div className="flex items-center gap-2">
+            {showBackArrow && (
               <button
                 type="button"
-                onClick={() => setRechargeModalOpen(true)}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-violet-300 bg-violet-50 px-3.5 py-1.5 text-xs font-semibold text-violet-800 transition-colors hover:bg-violet-100"
+                onClick={handleGoBack}
+                className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full border border-violet-200 bg-white text-[#120d26] transition-colors hover:border-violet-400 hover:bg-violet-50"
+                aria-label="Étape précédente"
               >
-                <Wallet className="size-3.5 text-violet-600" />
-                <span>
-                  {isEn ? "Balance" : "Solde"} :{" "}
-                  {formatMoney(activeWalletBalance, currency)}
-                </span>
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-violet-600 px-2 py-0.5 text-[10px] font-bold text-white">
-                  <Plus className="size-3" />
-                  {isEn ? "Top up" : "Recharger"}
-                </span>
+                <ChevronLeft className="size-4" />
               </button>
-            ) : (
-              <Badge
-                variant="secondary"
-                className="gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700"
-              >
-                <ShieldCheck className="size-3.5 text-emerald-600" />
-                {isEn ? "24/7 Automated Delivery" : "Livraison automatique 24/7"}
-              </Badge>
             )}
+            <span className="text-xs font-semibold text-[#5b5478]">
+              {isEn ? `Step ${step} of 4` : `Étape ${step} sur 4`}
+            </span>
           </div>
+
+          {authed && (
+            <button
+              type="button"
+              onClick={() => setRechargeModalOpen(true)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-800 transition-colors hover:bg-violet-100"
+            >
+              <Wallet className="size-3.5 text-violet-600" />
+              <span>{formatMoney(currentWalletBalance, currency)}</span>
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-violet-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                <Plus className="size-2.5" />
+                {isEn ? "Top up" : "Recharger"}
+              </span>
+            </button>
+          )}
         </div>
 
-        {/* Barre de progression 4 étapes */}
-        <div className="mt-4 hidden items-center justify-between gap-2 rounded-xl border border-violet-100 bg-[#faf8ff] px-4 py-2.5 sm:flex">
-          {[
-            { n: 1, label: isEn ? "Platform" : "Plateforme", done: true },
-            { n: 2, label: isEn ? "Service" : "Service", done: Boolean(selectedService) },
-            { n: 3, label: isEn ? "Target link" : "Lien cible", done: linkValidation.valid },
-            { n: 4, label: isEn ? "Quantity" : "Quantité", done: quantity >= minQ },
-          ].map((step, idx, arr) => (
-            <React.Fragment key={step.n}>
-              <div className="flex items-center gap-2 text-xs font-semibold">
-                <span
-                  className={`flex size-5 items-center justify-center rounded-full text-[11px] font-bold ${
-                    step.done
-                      ? "bg-violet-600 text-white"
-                      : "border border-violet-300 bg-white text-violet-700"
-                  }`}
-                >
-                  {step.n}
-                </span>
-                <span className={step.done ? "text-[#120d26]" : "text-[#625b7a]"}>
-                  {step.label}
-                </span>
-              </div>
-              {idx < arr.length - 1 && (
-                <div className="h-px flex-1 bg-violet-200/80" />
-              )}
-            </React.Fragment>
+        {/* 4 segments de progression style captures */}
+        <div className="mt-3 grid grid-cols-4 gap-2">
+          {[1, 2, 3, 4].map((idx) => (
+            <div
+              key={idx}
+              className={`h-1.5 rounded-full transition-colors duration-200 ${
+                idx <= step ? "bg-violet-600" : "bg-violet-100"
+              }`}
+            />
           ))}
         </div>
-      </CardHeader>
+      </div>
 
-      <CardContent className="pt-6">
-        <form onSubmit={handleOrderSubmit} className="space-y-6">
-          {/* Étape 1 : Choix de la plateforme */}
-          <div className="space-y-2.5">
-            <Label className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-violet-700">
-              <span className="inline-flex size-5 items-center justify-center rounded-full bg-violet-100 text-[11px] font-bold text-violet-700">
-                1
-              </span>
-              {isEn ? "Choose platform" : "Choisissez la plateforme"}
-            </Label>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+      <CardContent className="p-5 sm:p-6">
+        {/* ÉTAPE 1 : Choix du réseau social */}
+        {step === 1 && (
+          <div className="space-y-5">
+            <h2 className="text-2xl font-extrabold tracking-tight text-[#120d26]">
+              {isEn
+                ? "What do you want to grow?"
+                : "Que voulez-vous faire grandir ?"}
+            </h2>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               {SMM_PLATFORMS.map((platform) => {
-                const active = platform.id === selectedPlatform;
+                const count = services.filter(
+                  (s) => s.platform === platform.id
+                ).length;
+                if (count === 0) return null;
+
                 return (
                   <button
                     key={platform.id}
                     type="button"
-                    onClick={() => handlePlatformSelect(platform.id)}
-                    className={`flex cursor-pointer items-center justify-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold transition-all duration-150 ${
-                      active
-                        ? "border-violet-600 bg-violet-50 text-violet-800 shadow-[0_0_0_1px_rgba(124,58,237,0.2)]"
-                        : "border-violet-200/80 bg-white text-[#4b4466] hover:border-violet-400 hover:bg-violet-50/50 hover:text-violet-800"
-                    }`}
+                    onClick={() => handleSelectPlatform(platform.id)}
+                    className="group flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-violet-200/80 bg-white px-4 py-6 text-center transition-all hover:-translate-y-0.5 hover:border-violet-500 hover:bg-violet-50/40 hover:shadow-md hover:shadow-violet-500/10"
                   >
-                    <PlatformIcon platform={platform.id} className="size-4 shrink-0" />
-                    <span>{platform.label}</span>
+                    <span
+                      className={`flex size-12 items-center justify-center rounded-2xl shadow-sm transition-transform duration-150 group-hover:scale-105 ${
+                        PLATFORM_TILE_STYLE[platform.id]
+                      }`}
+                    >
+                      <PlatformIcon platform={platform.id} className="size-6" />
+                    </span>
+                    <span className="text-sm font-bold text-[#120d26]">
+                      {platform.label}
+                    </span>
                   </button>
                 );
               })}
             </div>
           </div>
+        )}
 
-          {/* Étape 2 : Choix du service par catégorie + cartes cliquables */}
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-violet-700">
-                <span className="inline-flex size-5 items-center justify-center rounded-full bg-violet-100 text-[11px] font-bold text-violet-700">
-                  2
-                </span>
-                {isEn ? "Select service" : "Choisissez le service"}
-              </Label>
-
-              {platformCategories.length > 1 && (
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setCategoryFilter("all")}
-                    className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
-                      categoryFilter === "all"
-                        ? "border-violet-600 bg-violet-600 text-white"
-                        : "border-violet-200 bg-white text-[#5b5478] hover:border-violet-400"
-                    }`}
-                  >
-                    {isEn ? "All" : "Tout"}
-                  </button>
-                  {platformCategories.map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => {
-                        setCategoryFilter(cat);
-                        const firstInCat = platformServices.find(
-                          (s) => s.category === cat
-                        );
-                        if (firstInCat) handleServiceChange(firstInCat.id);
-                      }}
-                      className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
-                        categoryFilter === cat
-                          ? "border-violet-600 bg-violet-600 text-white"
-                          : "border-violet-200 bg-white text-[#5b5478] hover:border-violet-400"
-                      }`}
-                    >
-                      {cat}
-                    </button>
-                  ))}
-                </div>
-              )}
+        {/* ÉTAPE 2a : Choix du besoin / catégorie */}
+        {step === 2 && step2Sub === "category" && (
+          <div className="space-y-5">
+            <div className="flex items-center gap-3">
+              <span
+                className={`flex size-10 items-center justify-center rounded-xl ${
+                  PLATFORM_TILE_STYLE[selectedPlatform]
+                }`}
+              >
+                <PlatformIcon platform={selectedPlatform} className="size-5" />
+              </span>
+              <h2 className="text-xl font-extrabold tracking-tight text-[#120d26] sm:text-2xl">
+                {isEn
+                  ? `What do you need on ${activePlatformMeta?.label}?`
+                  : `De quoi avez-vous besoin sur ${activePlatformMeta?.label} ?`}
+              </h2>
             </div>
 
-            <div className="grid max-h-72 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
-              {visibleServices.map((svc) => {
-                const isSelected = selectedService?.id === svc.id;
+            <div className="divide-y divide-violet-100 overflow-hidden rounded-2xl border border-violet-200 bg-white">
+              {categoryGroups.map((group) => {
+                const Icon = getCategoryIcon(group.category);
+                const minRate =
+                  currency === "USD" ? group.minRateUsd : group.minRateXof;
+                return (
+                  <button
+                    key={group.category}
+                    type="button"
+                    onClick={() =>
+                      handleSelectCategory(group.category, group.items)
+                    }
+                    className="flex w-full cursor-pointer items-center justify-between gap-4 px-4 py-4 text-left transition-colors hover:bg-violet-50/60 sm:px-5"
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600 ring-1 ring-violet-200/70">
+                        <Icon className="size-5" />
+                      </span>
+                      <div>
+                        <p className="text-sm font-bold text-[#120d26] sm:text-base">
+                          {getCategoryLabel(group.category, isEn)}
+                        </p>
+                        <p className="text-xs text-[#625b7a]">
+                          {formatMoney(minRate, currency)}{" "}
+                          {isEn ? "per 1,000" : "pour 1 000"}
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight className="size-4 shrink-0 text-[#625b7a]" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ÉTAPE 2b : Choix de la qualité / option */}
+        {step === 2 && step2Sub === "option" && (
+          <div className="space-y-5">
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-violet-200 bg-[#faf8ff] px-4 py-3">
+              <div className="flex items-center gap-3">
+                <span
+                  className={`flex size-9 items-center justify-center rounded-xl ${
+                    PLATFORM_TILE_STYLE[selectedPlatform]
+                  }`}
+                >
+                  <PlatformIcon platform={selectedPlatform} className="size-4.5" />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-[#120d26]">
+                    {activePlatformMeta?.label} • {categoryTitle}
+                  </p>
+                  <p className="text-xs text-[#625b7a]">
+                    {optionServices.length}{" "}
+                    {optionServices.length > 1 ? "options" : "option"}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStep2Sub("category")}
+                className="cursor-pointer text-xs font-bold text-violet-700 hover:underline"
+              >
+                {isEn ? "Change" : "Changer"}
+              </button>
+            </div>
+
+            <h2 className="text-xl font-extrabold tracking-tight text-[#120d26] sm:text-2xl">
+              {isEn ? "Choose an option" : "Choisissez une option"}
+            </h2>
+
+            <div className="space-y-3">
+              {optionServices.map((svc) => {
                 const svcRate =
                   currency === "USD"
                     ? Number(svc.sale_rate_usd)
@@ -552,256 +681,484 @@ export function ExpressOrderFunnel({
                   <button
                     key={svc.id}
                     type="button"
-                    onClick={() => handleServiceChange(svc.id)}
-                    className={`flex cursor-pointer flex-col justify-between gap-2 rounded-xl border p-3 text-left transition-all ${
-                      isSelected
-                        ? "border-violet-600 bg-violet-50/70 shadow-[0_0_0_1px_rgba(124,58,237,0.2)]"
-                        : "border-violet-200/80 bg-white hover:border-violet-400 hover:bg-violet-50/30"
-                    }`}
+                    onClick={() => handleSelectOption(svc)}
+                    className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border border-violet-200 bg-white px-4 py-4 text-left transition-all hover:border-violet-500 hover:bg-violet-50/40 sm:px-5"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-semibold leading-snug text-[#120d26]">
-                        {formatServiceTitle(svc.name)}
-                      </p>
-                      <span
-                        className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border ${
-                          isSelected
-                            ? "border-violet-600 bg-violet-600 text-white"
-                            : "border-violet-200 bg-white"
-                        }`}
-                      >
-                        {isSelected && <Check className="size-3" />}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge
-                          variant="outline"
-                          className="rounded-full border-violet-200 bg-white px-2 py-0 text-[10px] text-[#4b4466]"
-                        >
-                          <Clock className="mr-1 size-2.5 text-violet-600" />
-                          {svc.average_speed || "Rapide"}
-                        </Badge>
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-bold text-[#120d26] sm:text-base">
+                          {formatServiceTitle(svc.name)}
+                        </p>
                         {svc.refill_available && (
-                          <Badge
-                            variant="secondary"
-                            className="rounded-full bg-emerald-50 px-2 py-0 text-[10px] text-emerald-700"
-                          >
+                          <Badge className="rounded-full border border-emerald-200 bg-emerald-50 text-[10px] text-emerald-700">
                             <RefreshCw className="mr-1 size-2.5" />
                             Refill
                           </Badge>
                         )}
                       </div>
-                      <span className="text-xs font-extrabold text-violet-700">
-                        {formatMoney(svcRate, currency)} / 1k
-                      </span>
+                      <p className="flex items-center gap-1.5 text-xs text-[#625b7a]">
+                        <Clock className="size-3.5 text-violet-600" />
+                        {isEn
+                          ? `Average delivery time: ${svc.average_speed || "Fast"}`
+                          : `Temps moyen de réalisation : ${svc.average_speed || "Rapide"}`}
+                      </p>
+                    </div>
+
+                    <div className="shrink-0 text-right">
+                      <p className="text-base font-extrabold text-[#120d26]">
+                        {formatMoney(svcRate, currency)}
+                      </p>
+                      <p className="text-[11px] text-[#625b7a]">
+                        {isEn ? "per 1,000" : "pour 1 000"}
+                      </p>
                     </div>
                   </button>
                 );
               })}
             </div>
           </div>
+        )}
 
-          {/* Étape 3 : Lien cible avec validation regex + Coller */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label
-                htmlFor="target-url"
-                className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-violet-700"
-              >
-                <span className="inline-flex size-5 items-center justify-center rounded-full bg-violet-100 text-[11px] font-bold text-violet-700">
-                  3
-                </span>
-                {isEn
-                  ? "Profile or post link"
-                  : "Lien de votre profil ou publication"}
-              </Label>
-              {linkValidation.touched && (
+        {/* ÉTAPE 3 : Quantité, Lien & Vérification du solde */}
+        {step === 3 && selectedService && (
+          <div className="space-y-5">
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-violet-200 bg-[#faf8ff] px-4 py-3">
+              <div className="flex items-center gap-3">
                 <span
-                  className={`inline-flex items-center gap-1 text-xs font-medium ${
-                    linkValidation.valid
-                      ? "text-emerald-600"
-                      : "text-destructive"
+                  className={`flex size-9 items-center justify-center rounded-xl ${
+                    PLATFORM_TILE_STYLE[selectedPlatform]
                   }`}
                 >
-                  {linkValidation.valid ? (
-                    <>
-                      <CheckCircle2 className="size-3.5" />
-                      {isEn ? "Valid format" : "Format valide"}
-                    </>
-                  ) : (
-                    <>
-                      <AlertTriangle className="size-3.5" />
-                      {isEn
-                        ? `Invalid link for ${activePlatformMeta?.label}`
-                        : `Lien invalide pour ${activePlatformMeta?.label}`}
-                    </>
-                  )}
+                  <PlatformIcon platform={selectedPlatform} className="size-4.5" />
                 </span>
-              )}
-            </div>
-            <div className="flex gap-2">
-              <Input
-                id="target-url"
-                type="url"
-                required
-                value={targetUrl}
-                onChange={(e) => setTargetUrl(e.target.value)}
-                placeholder={
-                  activePlatformMeta?.samplePlaceholder ?? "https://..."
-                }
-                aria-invalid={linkValidation.touched && !linkValidation.valid}
-                className="h-11 flex-1"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11 shrink-0 gap-1.5 px-3"
-                onClick={handlePasteClipboard}
-              >
-                <ClipboardPaste className="size-4" />
-                {isEn ? "Paste" : "Coller"}
-              </Button>
-            </div>
-            <p className="flex items-center gap-1.5 text-[11px] text-[#625b7a]">
-              <Info className="size-3.5 shrink-0 text-violet-600" />
-              {isEn
-                ? "Make sure your profile or post is set to PUBLIC before ordering."
-                : "Assurez-vous que votre profil ou publication est en mode PUBLIC avant de commander."}
-            </p>
-          </div>
-
-          {/* Étape 4 : Quantité & estimation en direct */}
-          <div className="grid gap-4 rounded-2xl border border-violet-200 bg-[#faf8ff] p-4 sm:grid-cols-2 sm:items-center">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <Label
-                  htmlFor="quantity-input"
-                  className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-violet-700"
-                >
-                  <span className="inline-flex size-5 items-center justify-center rounded-full bg-violet-100 text-[11px] font-bold text-violet-700">
-                    4
-                  </span>
-                  {isEn ? "Quantity" : "Quantité"} ({minQ.toLocaleString("fr-FR")} –{" "}
-                  {maxQ.toLocaleString("fr-FR")})
-                </Label>
+                <div>
+                  <p className="text-sm font-bold text-[#120d26]">
+                    {activePlatformMeta?.label} • {categoryTitle}
+                  </p>
+                  <p className="text-xs text-[#625b7a]">
+                    {formatServiceTitle(selectedService.name)} •{" "}
+                    {selectedService.average_speed || "Rapide"}
+                  </p>
+                </div>
               </div>
-              <input
-                type="range"
-                min={minQ}
-                max={Math.min(maxQ, 50000)}
-                step={minQ >= 100 ? 50 : 10}
-                value={Math.min(quantity, Math.min(maxQ, 50000))}
-                onChange={(e) => setQuantity(Number(e.target.value))}
-                className="w-full cursor-pointer accent-violet-600"
-                aria-label="Curseur de quantité"
-              />
-              <div className="flex items-center gap-2">
-                <Input
-                  id="quantity-input"
-                  type="number"
-                  min={minQ}
-                  max={maxQ}
-                  value={quantity}
-                  onChange={(e) =>
-                    setQuantity(Number.parseInt(e.target.value || "0", 10) || minQ)
-                  }
-                  className="h-9 w-32 bg-white font-semibold"
-                />
-                <div className="flex flex-wrap gap-1.5">
-                  {quickPresets.map((preset) => (
+              <button
+                type="button"
+                onClick={() => {
+                  setStep(2);
+                  setStep2Sub("option");
+                }}
+                className="cursor-pointer text-xs font-bold text-violet-700 hover:underline"
+              >
+                {isEn ? "Change" : "Changer"}
+              </button>
+            </div>
+
+            {/* Choix de la quantité */}
+            <div className="space-y-3">
+              <h2 className="text-lg font-extrabold text-[#120d26]">
+                {isEn ? "How many?" : "Combien ?"}
+              </h2>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                {presetQuantities.map((preset) => {
+                  const presetPrice = computeOrderPrice(
+                    preset,
+                    ratePerThousand,
+                    currency
+                  );
+                  const active = quantity === preset;
+                  return (
                     <button
                       key={preset}
                       type="button"
-                      onClick={() => setQuantity(preset)}
-                      className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold transition-all ${
-                        quantity === preset
-                          ? "border-violet-600 bg-violet-50 text-violet-800 shadow-[0_0_0_1px_rgba(124,58,237,0.2)]"
-                          : "border-violet-200 bg-white text-[#5b5478] hover:border-violet-400 hover:text-violet-800"
+                      onClick={() => {
+                        setQuantity(preset);
+                        setStepError(null);
+                      }}
+                      className={`cursor-pointer rounded-xl border px-3 py-3 text-center transition-all ${
+                        active
+                          ? "border-violet-600 bg-violet-50 shadow-[0_0_0_1px_rgba(124,58,237,0.2)]"
+                          : "border-violet-200 bg-white hover:border-violet-400"
                       }`}
                     >
-                      {preset.toLocaleString("fr-FR")}
+                      <p className="text-base font-extrabold text-[#120d26]">
+                        {preset.toLocaleString("fr-FR")}
+                      </p>
+                      <p
+                        className={`text-xs font-semibold ${
+                          active ? "text-violet-700" : "text-[#625b7a]"
+                        }`}
+                      >
+                        {formatMoney(presetPrice, currency)}
+                      </p>
                     </button>
-                  ))}
+                  );
+                })}
+              </div>
+
+              <div className="space-y-1.5 pt-1">
+                <div className="flex items-center justify-between text-xs">
+                  <Label htmlFor="wizard-qty" className="font-semibold text-[#120d26]">
+                    {isEn
+                      ? "Or enter your own quantity:"
+                      : "Ou écrivez votre propre quantité :"}
+                  </Label>
+                  <span className="text-[#625b7a]">
+                    {minQ.toLocaleString("fr-FR")} – {maxQ.toLocaleString("fr-FR")}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setQuantity((q) => Math.max(minQ, q - (minQ >= 100 ? 100 : 50)))
+                    }
+                    className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-violet-200 bg-white text-[#120d26] hover:border-violet-400 hover:bg-violet-50"
+                    aria-label="Diminuer la quantité"
+                  >
+                    <Minus className="size-4" />
+                  </button>
+                  <Input
+                    id="wizard-qty"
+                    type="number"
+                    min={minQ}
+                    max={maxQ}
+                    value={quantity}
+                    onChange={(e) =>
+                      setQuantity(
+                        Number.parseInt(e.target.value || "0", 10) || minQ
+                      )
+                    }
+                    className="h-10 text-center text-base font-bold"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setQuantity((q) => Math.min(maxQ, q + (minQ >= 100 ? 100 : 50)))
+                    }
+                    className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-violet-200 bg-white text-[#120d26] hover:border-violet-400 hover:bg-violet-50"
+                    aria-label="Augmenter la quantité"
+                  >
+                    <Plus className="size-4" />
+                  </button>
                 </div>
               </div>
             </div>
 
-            <div className="card-3d flex flex-col justify-between gap-3 rounded-2xl p-4">
-              <div className="flex items-baseline justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#625b7a]">
-                  {isEn ? "Estimated total" : "Total estimé"}
-                </span>
-                <span className="text-2xl font-extrabold tracking-tight text-violet-700">
+            {/* Lien cible */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Label
+                  htmlFor="wizard-link"
+                  className="text-xs font-bold text-[#120d26]"
+                >
+                  {isEn
+                    ? "Profile or post link"
+                    : "Lien de votre profil ou publication"}
+                </Label>
+                {linkValidation.touched && (
+                  <span
+                    className={`inline-flex items-center gap-1 text-xs font-semibold ${
+                      linkValidation.valid ? "text-emerald-600" : "text-destructive"
+                    }`}
+                  >
+                    {linkValidation.valid ? (
+                      <>
+                        <CheckCircle2 className="size-3.5" />
+                        {isEn ? "Valid" : "Format valide"}
+                      </>
+                    ) : (
+                      <>
+                        <AlertTriangle className="size-3.5" />
+                        {isEn ? "Invalid link" : "Lien invalide"}
+                      </>
+                    )}
+                  </span>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <Input
+                  id="wizard-link"
+                  type="url"
+                  required
+                  value={targetUrl}
+                  onChange={(e) => {
+                    setTargetUrl(e.target.value);
+                    setStepError(null);
+                  }}
+                  placeholder={
+                    activePlatformMeta?.samplePlaceholder ?? "https://..."
+                  }
+                  className="h-11 flex-1"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-11 shrink-0 gap-1.5 px-3"
+                  onClick={handlePasteClipboard}
+                >
+                  <ClipboardPaste className="size-4" />
+                  {isEn ? "Paste" : "Coller"}
+                </Button>
+              </div>
+              <p className="flex items-center gap-1.5 text-[11px] text-[#625b7a]">
+                <Info className="size-3.5 shrink-0 text-violet-600" />
+                {isEn
+                  ? "Profile or post must be PUBLIC."
+                  : "Votre profil ou publication doit être en mode PUBLIC."}
+              </p>
+            </div>
+
+            {/* Vérification solde avant étape 4 */}
+            {authed && !hasEnoughBalance && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                <div>
+                  <p className="font-bold">
+                    Solde insuffisant pour passer à l&apos;étape 4
+                  </p>
+                  <p className="mt-0.5 text-amber-800">
+                    Solde actuel :{" "}
+                    <strong>{formatMoney(currentWalletBalance, currency)}</strong>{" "}
+                    • Manque :{" "}
+                    <strong>{formatMoney(missingAmount, currency)}</strong>
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => setRechargeModalOpen(true)}
+                  className="gap-1.5 rounded-full"
+                >
+                  <Wallet className="size-3.5" />
+                  Recharger d&apos;abord
+                </Button>
+              </div>
+            )}
+
+            {stepError && (
+              <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-xs font-medium text-destructive">
+                {stepError}
+              </div>
+            )}
+
+            {/* Barre de pied d'étape style capture 4 */}
+            <div className="flex items-center justify-between gap-4 rounded-2xl border border-violet-200 bg-[#faf8ff] px-4 py-3.5">
+              <div>
+                <p className="text-xs font-medium text-[#625b7a]">
+                  {quantity.toLocaleString("fr-FR")} • {categoryTitle}
+                </p>
+                <p className="text-xl font-extrabold text-[#120d26]">
                   {formatMoney(estimatedPrice, currency)}
-                </span>
+                </p>
               </div>
               <Button
-                type="submit"
+                type="button"
                 size="lg"
-                className="h-11 w-full gap-2 rounded-full text-sm font-bold tracking-wide"
-                disabled={submitting}
+                onClick={handleContinueToStep4}
+                className="gap-1.5 rounded-full px-6 font-bold"
               >
-                {submitting ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Zap className="size-4" />
-                )}
-                {isEn ? "Order now" : "Commander maintenant"}
+                {isEn ? "Next" : "Suivant"}
+                <ChevronRight className="size-4" />
               </Button>
             </div>
           </div>
+        )}
 
-          {feedback && (
-            <div
-              className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-sm ${
-                feedback.type === "success"
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                  : "border-destructive/40 bg-destructive/10 text-destructive"
-              }`}
-            >
-              <span>{feedback.message}</span>
-              {feedback.type === "success" && (
-                <Link
-                  href="/dashboard"
-                  className="inline-flex h-8 items-center rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700"
-                >
-                  Voir mon suivi
-                </Link>
-              )}
-              {feedback.type === "insufficient" && (
-                <button
-                  type="button"
-                  onClick={() => setRechargeModalOpen(true)}
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-violet-600 px-3.5 text-xs font-semibold text-white hover:bg-violet-700"
-                >
-                  <Wallet className="size-3.5" />
-                  Recharger maintenant (FeexPay)
-                </button>
-              )}
-            </div>
-          )}
-        </form>
+        {/* ÉTAPE 4 : Confirmation & Commande terminée */}
+        {step === 4 && selectedService && (
+          <div className="space-y-5">
+            {completedOrderId ? (
+              <div className="flex flex-col items-center space-y-4 py-4 text-center">
+                <span className="flex size-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                  <CheckCircle2 className="size-8" />
+                </span>
+                <div className="space-y-1">
+                  <h2 className="text-2xl font-extrabold text-[#120d26]">
+                    Commande terminée !
+                  </h2>
+                  <p className="text-sm text-[#5b5478]">
+                    Référence{" "}
+                    <span className="font-mono font-semibold text-violet-700">
+                      #{completedOrderId.slice(0, 8)}
+                    </span>{" "}
+                    • Livraison en cours de traitement automatique.
+                  </p>
+                </div>
+
+                <div className="w-full max-w-md space-y-2 rounded-2xl border border-violet-200 bg-[#faf8ff] p-4 text-left text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-[#625b7a]">Service</span>
+                    <span className="font-semibold text-[#120d26]">
+                      {formatServiceTitle(selectedService.name)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#625b7a]">Quantité</span>
+                    <span className="font-semibold text-[#120d26]">
+                      {quantity.toLocaleString("fr-FR")}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#625b7a]">Montant débité</span>
+                    <span className="font-bold text-violet-700">
+                      {formatMoney(estimatedPrice, currency)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <Link
+                    href="/dashboard"
+                    className="inline-flex h-10 items-center gap-2 rounded-full bg-violet-600 px-5 text-sm font-semibold text-white hover:bg-violet-700"
+                  >
+                    Suivre ma commande
+                  </Link>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-10 rounded-full px-5"
+                    onClick={handleResetWizard}
+                  >
+                    Nouvelle commande
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="space-y-1">
+                  <h2 className="text-2xl font-extrabold tracking-tight text-[#120d26]">
+                    Confirmez votre commande
+                  </h2>
+                  <p className="text-sm text-[#5b5478]">
+                    Vérifiez les détails ci-dessous avant de lancer la livraison.
+                  </p>
+                </div>
+
+                <div className="divide-y divide-violet-100 rounded-2xl border border-violet-200 bg-[#faf8ff] text-sm">
+                  <div className="flex items-center justify-between px-4 py-3">
+                    <span className="text-[#625b7a]">Plateforme</span>
+                    <span className="inline-flex items-center gap-1.5 font-bold text-[#120d26]">
+                      <PlatformIcon platform={selectedPlatform} className="size-4" />
+                      {activePlatformMeta?.label}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 px-4 py-3">
+                    <span className="text-[#625b7a]">Service</span>
+                    <span className="text-right font-semibold text-[#120d26]">
+                      {formatServiceTitle(selectedService.name)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 px-4 py-3">
+                    <span className="shrink-0 text-[#625b7a]">Lien</span>
+                    <span className="truncate font-mono text-xs text-[#120d26]">
+                      {targetUrl}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between px-4 py-3">
+                    <span className="text-[#625b7a]">Quantité</span>
+                    <span className="font-bold text-[#120d26]">
+                      {quantity.toLocaleString("fr-FR")}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between px-4 py-3">
+                    <span className="text-[#625b7a]">Solde disponible</span>
+                    <span className="font-semibold text-emerald-700">
+                      {formatMoney(currentWalletBalance, currency)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between px-4 py-3.5">
+                    <span className="font-bold text-[#120d26]">Total à débiter</span>
+                    <span className="text-lg font-extrabold text-violet-700">
+                      {formatMoney(estimatedPrice, currency)}
+                    </span>
+                  </div>
+                </div>
+
+                {stepError && (
+                  <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-xs font-medium text-destructive">
+                    {stepError}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="rounded-full px-5"
+                    onClick={() => setStep(3)}
+                    disabled={submitting}
+                  >
+                    Modifier
+                  </Button>
+                  <Button
+                    type="button"
+                    size="lg"
+                    className="flex-1 gap-2 rounded-full font-bold sm:flex-none sm:px-8"
+                    onClick={handleConfirmOrder}
+                    disabled={submitting}
+                  >
+                    {submitting ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Check className="size-4" />
+                    )}
+                    Confirmer la commande
+                  </Button>
+                </div>
+
+                <p className="flex items-center justify-center gap-1.5 text-[11px] text-[#625b7a]">
+                  <ShieldCheck className="size-3.5 text-emerald-600" />
+                  Remboursement automatique sur votre solde en cas d&apos;annulation
+                </p>
+              </>
+            )}
+          </div>
+        )}
       </CardContent>
 
       <ExpressAuthModal
         open={authModalOpen}
         onOpenChange={setAuthModalOpen}
-        onAuthenticated={() => {
+        onAuthenticated={async () => {
+          setAuthedOverride(true);
           router.refresh();
-          void submitOrderRequest();
+          const latest = await fetchLatestBalance();
+          const bal = latest
+            ? currency === "USD"
+              ? latest.usd
+              : latest.xof
+            : 0;
+          if (bal < estimatedPrice) {
+            setStepError(
+              `Solde actuel : ${formatMoney(bal, currency)}. Rechargez votre compte pour passer à l'étape 4.`
+            );
+            setRechargeModalOpen(true);
+          } else {
+            setStep(4);
+          }
         }}
       />
 
-      <RechargeModal
-        open={rechargeModalOpen}
-        onOpenChange={setRechargeModalOpen}
-        defaultAmount={Math.max(
-          currency === "USD" ? 1 : 500,
-          Math.ceil(estimatedPrice)
-        )}
-      />
+      {rechargeModalOpen && (
+        <RechargeModal
+          open={rechargeModalOpen}
+          onOpenChange={setRechargeModalOpen}
+          defaultAmount={recommendedRecharge}
+          onSuccess={async () => {
+            const latest = await fetchLatestBalance();
+            const bal = latest
+              ? currency === "USD"
+                ? latest.usd
+                : latest.xof
+              : 0;
+            if (bal >= estimatedPrice) {
+              setStepError(null);
+              setRechargeModalOpen(false);
+              setStep(4);
+            }
+          }}
+        />
+      )}
     </Card>
   );
 }

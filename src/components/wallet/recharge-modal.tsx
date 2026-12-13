@@ -28,6 +28,7 @@ interface RechargeModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   defaultAmount?: number;
+  onSuccess?: () => void;
 }
 
 const PRESETS_XOF = [2000, 5000, 10000, 25000];
@@ -57,6 +58,7 @@ export function RechargeModal({
   open,
   onOpenChange,
   defaultAmount,
+  onSuccess,
 }: RechargeModalProps) {
   const router = useRouter();
   const { currency } = useAppPreferences();
@@ -93,6 +95,7 @@ export function RechargeModal({
         if (data.status === "completed") {
           setPendingRef(null);
           setCompletedSuccess(true);
+          onSuccess?.();
           router.refresh();
         } else if (data.status === "failed") {
           setPendingRef(null);
@@ -108,7 +111,7 @@ export function RechargeModal({
         setCheckingStatus(false);
       }
     },
-    [router]
+    [onSuccess, router]
   );
 
   React.useEffect(() => {
@@ -184,6 +187,7 @@ export function RechargeModal({
 
       if (data.status === "completed") {
         setCompletedSuccess(true);
+        onSuccess?.();
         router.refresh();
         return;
       }
@@ -228,6 +232,7 @@ export function RechargeModal({
       }
       setSandboxRef(null);
       setCompletedSuccess(true);
+      onSuccess?.();
       router.refresh();
     } catch {
       setError("Erreur réseau.");
