@@ -17,9 +17,9 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Navigation rapide mobile"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-violet-200 bg-white/95 backdrop-blur-xl shadow-[0_-6px_24px_-12px_rgba(124,58,237,0.18)] lg:hidden"
+      className="border-t border-violet-100 bg-white/95 lg:hidden"
     >
-      <div className="mx-auto grid max-w-md grid-cols-4 px-2 py-1.5">
+      <div className="mx-auto grid max-w-md grid-cols-4 gap-1 px-2 py-1.5">
         {ITEMS.map((item) => {
           const Icon = item.icon;
           const active =
@@ -31,14 +31,14 @@ export function MobileBottomNav() {
             <Link
               key={item.label}
               href={item.href}
-              className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition-colors ${
+              className={`flex items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-semibold transition-colors ${
                 active
                   ? "bg-violet-50 text-violet-700"
                   : "text-[#625b7a] hover:text-violet-700"
               }`}
             >
               <Icon
-                className={`size-4 ${
+                className={`size-3.5 shrink-0 ${
                   active ? "text-violet-600" : "text-[#625b7a]"
                 }`}
               />

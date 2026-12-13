@@ -1,12 +1,10 @@
 import Link from "next/link";
 import { Rocket, ShieldCheck } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { PAYMENT_METHODS } from "@/lib/constants/platforms";
 
 export function Footer() {
   return (
     <footer className="mt-auto border-t border-violet-200/70 bg-white/90 backdrop-blur-md">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6">
         <div className="space-y-3">
           <div className="flex items-center gap-2.5">
             <div className="flex size-8 items-center justify-center rounded-xl bg-violet-600 text-white shadow-sm shadow-violet-600/25">
@@ -17,7 +15,7 @@ export function Footer() {
             </span>
           </div>
           <p className="text-xs leading-relaxed text-[#625b7a]">
-            Plateforme SMM et pensée pour l&apos;Afrique.
+            Plateforme pensée pour l&apos;Afrique.
           </p>
           <p className="text-xs text-[#625b7a]">
             Support :{" "}
@@ -76,23 +74,6 @@ export function Footer() {
               </Link>
             </li>
           </ul>
-        </div>
-
-        <div className="space-y-2.5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-violet-700">
-            Moyens de paiement
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {PAYMENT_METHODS.map((m) => (
-              <Badge
-                key={m.id}
-                variant="outline"
-                className="border-violet-200 bg-violet-50 text-[11px] text-violet-800"
-              >
-                {m.label}
-              </Badge>
-            ))}
-          </div>
         </div>
       </div>
 

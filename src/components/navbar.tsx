@@ -15,6 +15,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import { useAppPreferences } from "@/components/providers/app-preferences";
 import { Badge } from "@/components/ui/badge";
 import { formatMoney } from "@/lib/format";
@@ -176,6 +177,9 @@ export function Navbar({
           </button>
         </div>
       </div>
+
+      {/* Barre de navigation rapide mobile placée en haut sous l'en-tête */}
+      <MobileBottomNav />
 
       {/* Menu mobile déroulant */}
       {mobileOpen && (
