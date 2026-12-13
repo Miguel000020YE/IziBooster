@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Loader2, Mail, ShieldCheck, Sparkles, User } from "lucide-react";
+import { GoogleAuthButton } from "@/components/auth/google-button";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -33,14 +34,12 @@ export function ExpressAuthModal({
   const [password, setPassword] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [info, setInfo] = React.useState<string | null>(null);
 
   const supabaseReady = isSupabaseConfigured();
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setInfo(null);
 
     if (!supabaseReady) {
       setError(
@@ -52,6 +51,7 @@ export function ExpressAuthModal({
     setLoading(true);
     try {
       const supabase = createClient();
+      const cleanEmail = email.trim();
 
       if (mode === "signup") {
         let referralCode: string | undefined;
@@ -61,39 +61,45 @@ export function ExpressAuthModal({
           referralCode = undefined;
         }
 
-        const { data, error: signUpError } = await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-          options: {
-            data: {
-              full_name: fullName.trim(),
-              referral_code: referralCode,
-            },
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
-          },
+        const res = await fetch("/api/auth/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: cleanEmail,
+            password,
+            fullName: fullName.trim() || undefined,
+            referralCode,
+          }),
         });
 
-        if (signUpError) {
-          setError(signUpError.message);
+        const data = (await res.json()) as { ok?: boolean; error?: string };
+        if (!res.ok || !data.ok) {
+          setError(data.error || "Impossible de créer le compte.");
           return;
         }
 
-        if (data.session) {
-          onOpenChange(false);
-          onAuthenticated();
-        } else {
-          setInfo(
-            "Compte créé ! Vérifiez votre boîte email pour confirmer votre adresse puis revenez valider votre commande."
-          );
-        }
-      } else {
         const { error: signInError } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: cleanEmail,
           password,
         });
 
         if (signInError) {
-          setError("Identifiants incorrects ou compte non confirmé.");
+          setError(
+            "Compte créé, mais connexion automatique impossible. Cliquez sur « Déjà client »."
+          );
+          return;
+        }
+
+        onOpenChange(false);
+        onAuthenticated();
+      } else {
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
+
+        if (signInError) {
+          setError("Email ou mot de passe incorrect.");
           return;
         }
 
@@ -109,26 +115,6 @@ export function ExpressAuthModal({
     }
   }
 
-  async function handleGoogleLogin() {
-    setError(null);
-    if (!supabaseReady) {
-      setError(
-        "Supabase n'est pas configuré (variables NEXT_PUBLIC_SUPABASE_* manquantes dans Vercel ou .env.local)."
-      );
-      return;
-    }
-    const supabase = createClient();
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/`,
-      },
-    });
-    if (oauthError) {
-      setError(oauthError.message);
-    }
-  }
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogHeader>
@@ -137,126 +123,119 @@ export function ExpressAuthModal({
           {title}
         </DialogTitle>
         <DialogDescription>
-          Votre panier est sauvegardé automatiquement pendant la connexion.
+          Connexion rapide sans confirmation email — continuez votre commande immédiatement.
         </DialogDescription>
       </DialogHeader>
 
-      <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-xs font-semibold">
-        <button
-          type="button"
-          onClick={() => {
-            setMode("signup");
-            setError(null);
-          }}
-          className={`rounded-md py-1.5 transition-colors ${
-            mode === "signup"
-              ? "bg-background text-foreground shadow-xs"
-              : "text-muted-foreground"
-          }`}
-        >
-          Inscription express
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setMode("login");
-            setError(null);
-          }}
-          className={`rounded-md py-1.5 transition-colors ${
-            mode === "login"
-              ? "bg-background text-foreground shadow-xs"
-              : "text-muted-foreground"
-          }`}
-        >
-          Déjà client
-        </button>
-      </div>
+      <div className="space-y-3.5">
+        <GoogleAuthButton
+          nextPath="/#commander"
+          disabled={loading}
+          onError={(msg) => setError(msg)}
+        />
 
-      <form onSubmit={handleSubmit} className="space-y-3.5">
-        {mode === "signup" && (
+        <div className="flex items-center gap-3 py-1 text-xs text-muted-foreground">
+          <div className="h-px flex-1 bg-border" />
+          <span>ou par email</span>
+          <div className="h-px flex-1 bg-border" />
+        </div>
+
+        <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => {
+              setMode("signup");
+              setError(null);
+            }}
+            className={`rounded-md py-1.5 transition-colors ${
+              mode === "signup"
+                ? "bg-background text-foreground shadow-xs"
+                : "text-muted-foreground"
+            }`}
+          >
+            Inscription express
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode("login");
+              setError(null);
+            }}
+            className={`rounded-md py-1.5 transition-colors ${
+              mode === "login"
+                ? "bg-background text-foreground shadow-xs"
+                : "text-muted-foreground"
+            }`}
+          >
+            Déjà client
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-3.5">
+          {mode === "signup" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="express-name">Nom complet (optionnel)</Label>
+              <div className="relative">
+                <User className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground" />
+                <Input
+                  id="express-name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Ex: Moussa Diop"
+                  className="pl-9"
+                />
+              </div>
+            </div>
+          )}
+
           <div className="space-y-1.5">
-            <Label htmlFor="express-name">Nom complet</Label>
+            <Label htmlFor="express-email">Adresse email</Label>
             <div className="relative">
-              <User className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground" />
+              <Mail className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground" />
               <Input
-                id="express-name"
+                id="express-email"
+                type="email"
                 required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Ex: Moussa Diop"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="vous@exemple.com"
                 className="pl-9"
               />
             </div>
           </div>
-        )}
 
-        <div className="space-y-1.5">
-          <Label htmlFor="express-email">Adresse email</Label>
-          <div className="relative">
-            <Mail className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground" />
+          <div className="space-y-1.5">
+            <Label htmlFor="express-password">Mot de passe</Label>
             <Input
-              id="express-email"
-              type="email"
+              id="express-password"
+              type="password"
               required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="vous@exemple.com"
-              className="pl-9"
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="6 caractères minimum"
             />
           </div>
-        </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="express-password">Mot de passe</Label>
-          <Input
-            id="express-password"
-            type="password"
-            required
-            minLength={6}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="6 caractères minimum"
-          />
-        </div>
+          {error && (
+            <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              {error}
+            </div>
+          )}
 
-        {error && (
-          <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-            {error}
-          </div>
-        )}
+          <Button type="submit" className="w-full" size="lg" disabled={loading}>
+            {loading && <Loader2 className="mr-2 size-4 animate-spin" />}
+            {mode === "signup"
+              ? "Créer mon compte & Commander"
+              : "Se connecter & Commander"}
+          </Button>
 
-        {info && (
-          <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
-            {info}
-          </div>
-        )}
-
-        <Button type="submit" className="w-full" size="lg" disabled={loading}>
-          {loading && <Loader2 className="mr-2 size-4 animate-spin" />}
-          {mode === "signup"
-            ? "Créer mon compte & Commander"
-            : "Se connecter & Commander"}
-        </Button>
-
-        <div className="relative py-1 text-center text-xs text-muted-foreground">
-          <span className="bg-card px-2">ou</span>
-          <div className="absolute inset-x-0 top-1/2 -z-10 border-t border-border" />
-        </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full"
-          onClick={handleGoogleLogin}
-        >
-          Continuer avec Google
-        </Button>
-
-        <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
-          <ShieldCheck className="size-3.5 text-emerald-600" />
-          Aucun mot de passe de vos réseaux sociaux requis
-        </p>
-      </form>
+          <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
+            <ShieldCheck className="size-3.5 text-emerald-600" />
+            Aucun mot de passe de vos réseaux sociaux requis
+          </p>
+        </form>
+      </div>
     </Dialog>
   );
 }

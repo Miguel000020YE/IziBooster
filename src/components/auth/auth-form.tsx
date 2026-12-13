@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, Mail, ShieldCheck, User } from "lucide-react";
+import { GoogleAuthButton } from "@/components/auth/google-button";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -25,15 +26,20 @@ export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const refParam = searchParams.get("ref");
+  const callbackError =
+    searchParams.get("error") === "auth_callback"
+      ? searchParams.get("message") ||
+        "La connexion Google a échoué. Vérifiez la configuration OAuth ou réessayez."
+      : null;
 
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [info, setInfo] = React.useState<string | null>(null);
 
   const supabaseReady = isSupabaseConfigured();
+  const displayedError = error ?? callbackError;
 
   React.useEffect(() => {
     if (refParam) {
@@ -48,7 +54,6 @@ export function AuthForm({ mode }: AuthFormProps) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setInfo(null);
 
     if (!supabaseReady) {
       setError(
@@ -60,6 +65,7 @@ export function AuthForm({ mode }: AuthFormProps) {
     setLoading(true);
     try {
       const supabase = createClient();
+      const cleanEmail = email.trim();
 
       if (mode === "signup") {
         let savedRef = refParam ?? undefined;
@@ -71,34 +77,40 @@ export function AuthForm({ mode }: AuthFormProps) {
           }
         }
 
-        const { data, error: signUpError } = await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-          options: {
-            data: {
-              full_name: fullName.trim(),
-              referral_code: savedRef,
-            },
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
-          },
+        const res = await fetch("/api/auth/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: cleanEmail,
+            password,
+            fullName: fullName.trim() || undefined,
+            referralCode: savedRef,
+          }),
         });
 
-        if (signUpError) {
-          setError(signUpError.message);
+        const data = (await res.json()) as { ok?: boolean; error?: string };
+        if (!res.ok || !data.ok) {
+          setError(data.error || "Impossible de créer le compte.");
           return;
         }
 
-        if (data.session) {
-          router.push("/dashboard");
-          router.refresh();
-        } else {
-          setInfo(
-            "Compte créé ! Vérifiez votre boîte email pour confirmer votre inscription."
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
+
+        if (signInError) {
+          setError(
+            "Compte créé, mais connexion automatique impossible. Connectez-vous ci-dessous."
           );
+          return;
         }
+
+        router.push("/dashboard");
+        router.refresh();
       } else {
         const { error: signInError } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: cleanEmail,
           password,
         });
 
@@ -110,26 +122,11 @@ export function AuthForm({ mode }: AuthFormProps) {
         router.push("/dashboard");
         router.refresh();
       }
+    } catch {
+      setError("Erreur réseau. Veuillez réessayer.");
     } finally {
       setLoading(false);
     }
-  }
-
-  async function handleGoogle() {
-    if (!supabaseReady) {
-      setError(
-        "Supabase n'est pas configuré (variables NEXT_PUBLIC_SUPABASE_* manquantes dans Vercel ou .env.local)."
-      );
-      return;
-    }
-    const supabase = createClient();
-    const { error: oauthErr } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
-      },
-    });
-    if (oauthErr) setError(oauthErr.message);
   }
 
   return (
@@ -140,21 +137,32 @@ export function AuthForm({ mode }: AuthFormProps) {
         </CardTitle>
         <CardDescription>
           {mode === "signup"
-            ? "Accédez au panel SMM et rechargez par Mobile Money en 20s."
+            ? "Accès instantané en 1 clic — aucune confirmation par email requise."
             : "Connectez-vous pour gérer votre portefeuille et suivre vos commandes."}
         </CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-4">
+        <GoogleAuthButton
+          nextPath="/dashboard"
+          disabled={loading}
+          onError={(msg) => setError(msg)}
+        />
+
+        <div className="flex items-center gap-3 py-1 text-xs text-muted-foreground">
+          <div className="h-px flex-1 bg-border" />
+          <span>ou par email</span>
+          <div className="h-px flex-1 bg-border" />
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-4">
           {mode === "signup" && (
             <div className="space-y-1.5">
-              <Label htmlFor="auth-fullname">Nom complet</Label>
+              <Label htmlFor="auth-fullname">Nom complet (optionnel)</Label>
               <div className="relative">
                 <User className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground" />
                 <Input
                   id="auth-fullname"
-                  required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Ex: Awa Koné"
@@ -193,14 +201,9 @@ export function AuthForm({ mode }: AuthFormProps) {
             />
           </div>
 
-          {error && (
+          {displayedError && (
             <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              {error}
-            </div>
-          )}
-          {info && (
-            <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
-              {info}
+              {displayedError}
             </div>
           )}
 
@@ -210,32 +213,24 @@ export function AuthForm({ mode }: AuthFormProps) {
           </Button>
         </form>
 
-        <div className="relative py-1 text-center text-xs text-muted-foreground">
-          <span className="bg-card px-2">ou</span>
-          <div className="absolute inset-x-0 top-1/2 -z-10 border-t border-border" />
-        </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full"
-          onClick={handleGoogle}
-        >
-          Continuer avec Google
-        </Button>
-
         <p className="text-center text-xs text-muted-foreground">
           {mode === "signup" ? (
             <>
               Déjà inscrit ?{" "}
-              <Link href="/connexion" className="font-semibold text-primary hover:underline">
+              <Link
+                href="/connexion"
+                className="font-semibold text-primary hover:underline"
+              >
                 Se connecter
               </Link>
             </>
           ) : (
             <>
               Nouveau sur IziBooster ?{" "}
-              <Link href="/inscription" className="font-semibold text-primary hover:underline">
+              <Link
+                href="/inscription"
+                className="font-semibold text-primary hover:underline"
+              >
                 Créer un compte
               </Link>
             </>
@@ -244,7 +239,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
         <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
           <ShieldCheck className="size-3.5 text-emerald-600" />
-          Connexion sécurisée Supabase Auth
+          Accès direct au tableau de bord
         </p>
       </CardContent>
     </Card>
