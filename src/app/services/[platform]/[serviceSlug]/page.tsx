@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowRight, ChevronRight, HelpCircle } from "lucide-react";
-import { Footer } from "@/components/footer";
 import { Navbar } from "@/components/navbar";
 import { NavbarServer } from "@/components/navbar-server";
 import { ExpressOrderFunnel } from "@/components/order/express-order-funnel";
@@ -239,8 +238,6 @@ export default async function SeoServicePage({
           </div>
         </section>
       </main>
-
-      <Footer />
     </div>
   );
 }

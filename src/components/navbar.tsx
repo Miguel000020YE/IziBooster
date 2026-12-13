@@ -2,10 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Globe,
   LayoutDashboard,
   LogIn,
+  LogOut,
   Menu,
   Rocket,
   ShieldCheck,
@@ -19,6 +21,7 @@ import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import { useAppPreferences } from "@/components/providers/app-preferences";
 import { Badge } from "@/components/ui/badge";
 import { formatMoney } from "@/lib/format";
+import { createClient } from "@/lib/supabase/client";
 
 interface NavbarProps {
   userEmail?: string | null;
@@ -33,9 +36,24 @@ export function Navbar({
   balanceUsd = 0,
   isAdmin = false,
 }: NavbarProps) {
+  const router = useRouter();
   const { currency, setCurrency, locale, setLocale } = useAppPreferences();
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [signingOut, setSigningOut] = React.useState(false);
   const displayBalance = currency === "USD" ? balanceUsd : balanceXof;
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      setMobileOpen(false);
+      router.push("/connexion");
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   const navLinks = [
     {
@@ -143,17 +161,32 @@ export function Navbar({
           </button>
 
           {userEmail ? (
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#120d26] shadow-xs transition-all hover:border-violet-400 hover:bg-violet-50/50 sm:gap-2"
-            >
-              <Wallet className="size-3.5 text-emerald-600" />
-              <span>{formatMoney(displayBalance, currency)}</span>
-              <Badge className="hidden border-violet-200 bg-violet-50 text-violet-700 sm:inline-flex">
-                <LayoutDashboard className="mr-1 size-3" />
-                Compte
-              </Badge>
-            </Link>
+            <>
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#120d26] shadow-xs transition-all hover:border-violet-400 hover:bg-violet-50/50 sm:gap-2"
+              >
+                <Wallet className="size-3.5 text-emerald-600" />
+                <span>{formatMoney(displayBalance, currency)}</span>
+                <Badge className="hidden border-violet-200 bg-violet-50 text-violet-700 sm:inline-flex">
+                  <LayoutDashboard className="mr-1 size-3" />
+                  Compte
+                </Badge>
+              </Link>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                disabled={signingOut}
+                title={locale === "fr" ? "Se déconnecter" : "Sign out"}
+                aria-label={locale === "fr" ? "Se déconnecter" : "Sign out"}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-violet-200 bg-white px-2.5 text-xs font-semibold text-[#5b5478] transition-colors hover:border-destructive/40 hover:bg-destructive/5 hover:text-destructive disabled:opacity-50 sm:px-3"
+              >
+                <LogOut className="size-3.5" />
+                <span className="hidden sm:inline">
+                  {locale === "fr" ? "Déconnexion" : "Sign out"}
+                </span>
+              </button>
+            </>
           ) : (
             <Link
               href="/connexion"
@@ -223,6 +256,17 @@ export function Navbar({
               </span>
               <span className="uppercase">{locale === "fr" ? "Français" : "English"}</span>
             </button>
+            {userEmail && (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                disabled={signingOut}
+                className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2.5 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
+              >
+                <LogOut className="size-4" />
+                {locale === "fr" ? "Déconnexion" : "Sign out"}
+              </button>
+            )}
           </nav>
         </div>
       )}

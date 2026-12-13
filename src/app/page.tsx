@@ -1,10 +1,10 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import {
   CheckCircle2,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { Footer } from "@/components/footer";
 import { Navbar } from "@/components/navbar";
 import { NavbarServer } from "@/components/navbar-server";
 import { ExpressOrderFunnel } from "@/components/order/express-order-funnel";
@@ -55,6 +55,10 @@ async function ExpressOrderSection({
     loadPublicServices(),
     getCurrentUserWithProfile(),
   ]);
+
+  if (session.supabaseConfigured && !session.user) {
+    redirect("/connexion");
+  }
 
   const initialPlatform =
     params.platform && VALID_PLATFORMS.has(params.platform as SmmPlatform)
@@ -126,8 +130,6 @@ export default function HomePage({
           </Suspense>
         </section>
       </main>
-
-      <Footer />
     </div>
   );
 }

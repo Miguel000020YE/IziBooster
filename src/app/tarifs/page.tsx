@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ServicesCatalogClient } from "@/components/catalog/services-catalog-client";
-import { Footer } from "@/components/footer";
 import { Navbar } from "@/components/navbar";
 import { NavbarServer } from "@/components/navbar-server";
 import { Badge } from "@/components/ui/badge";
@@ -67,8 +66,6 @@ export default function TarifsPage() {
           <CatalogContent />
         </Suspense>
       </main>
-
-      <Footer />
     </div>
   );
 }
