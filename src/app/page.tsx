@@ -45,7 +45,7 @@ async function loadPublicServices(): Promise<PublicService[]> {
   return FALLBACK_SERVICES;
 }
 
-async function ExpressOrderSection({
+async function HomeMain({
   searchParams,
 }: {
   searchParams: Promise<{ platform?: string; service?: string }>;
@@ -56,36 +56,20 @@ async function ExpressOrderSection({
     getCurrentUserWithProfile(),
   ]);
 
+  const isAuthenticated = Boolean(session.user);
   const initialPlatform =
     params.platform && VALID_PLATFORMS.has(params.platform as SmmPlatform)
       ? (params.platform as SmmPlatform)
       : "tiktok";
 
   return (
-    <ExpressOrderFunnel
-      services={services}
-      initialPlatform={initialPlatform}
-      initialServiceId={params.service}
-      isAuthenticated={Boolean(session.user)}
-      walletBalanceXof={Number(session.profile?.balance_xof ?? 0)}
-      walletBalanceUsd={Number(session.profile?.balance_usd ?? 0)}
-    />
-  );
-}
-
-export default function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ platform?: string; service?: string }>;
-}) {
-  return (
-    <div className="flex min-h-screen flex-col">
-      <Suspense fallback={<Navbar />}>
-        <NavbarServer />
-      </Suspense>
-
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-4 py-6 sm:px-6 sm:py-8">
-        {/* En-tête ultra-simple & direct : l'utilisateur passe commande dès le premier écran */}
+    <main
+      className={`mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 sm:px-6 ${
+        isAuthenticated ? "gap-4 py-4 sm:py-6" : "gap-10 py-6 sm:py-8"
+      }`}
+    >
+      {/* Page d'accueil visible uniquement pour les visiteurs non connectés */}
+      {!isAuthenticated && (
         <section className="space-y-4 text-center">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-3.5 py-1 text-xs font-semibold text-violet-700">
             <Sparkles className="size-3.5 text-violet-600" />
@@ -111,21 +95,46 @@ export default function HomePage({
             </span>
           </div>
         </section>
+      )}
 
-        {/* Tunnel d'achat express au-dessus de la ligne de flottaison */}
-        <section aria-label="Commander maintenant">
-          <Suspense
-            fallback={
-              <ExpressOrderFunnel
-                services={FALLBACK_SERVICES}
-                isAuthenticated={false}
-              />
-            }
-          >
-            <ExpressOrderSection searchParams={searchParams} />
-          </Suspense>
-        </section>
-      </main>
+      {/* Tunnel d'achat express (seul élément affiché aux utilisateurs connectés) */}
+      <section aria-label="Commander maintenant">
+        <ExpressOrderFunnel
+          services={services}
+          initialPlatform={initialPlatform}
+          initialServiceId={params.service}
+          isAuthenticated={isAuthenticated}
+          walletBalanceXof={Number(session.profile?.balance_xof ?? 0)}
+          walletBalanceUsd={Number(session.profile?.balance_usd ?? 0)}
+        />
+      </section>
+    </main>
+  );
+}
+
+export default function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ platform?: string; service?: string }>;
+}) {
+  return (
+    <div className="flex min-h-screen flex-col">
+      <Suspense fallback={<Navbar />}>
+        <NavbarServer />
+      </Suspense>
+
+      <Suspense
+        fallback={
+          <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-4 sm:px-6 sm:py-6">
+            <ExpressOrderFunnel
+              services={FALLBACK_SERVICES}
+              isAuthenticated={false}
+            />
+          </main>
+        }
+      >
+        <HomeMain searchParams={searchParams} />
+      </Suspense>
 
       <Footer />
     </div>

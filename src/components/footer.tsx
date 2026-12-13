@@ -1,7 +1,16 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Rocket, ShieldCheck } from "lucide-react";
+import { getCurrentUserWithProfile } from "@/lib/auth/session";
 
-export function Footer() {
+async function FooterVisibility() {
+  const session = await getCurrentUserWithProfile();
+
+  // Le pied de page est réservé aux visiteurs non connectés
+  if (session.user) {
+    return null;
+  }
+
   return (
     <footer className="mt-auto border-t border-violet-200/70 bg-white/90 backdrop-blur-md">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6">
@@ -87,5 +96,13 @@ export function Footer() {
         </div>
       </div>
     </footer>
+  );
+}
+
+export function Footer() {
+  return (
+    <Suspense fallback={null}>
+      <FooterVisibility />
+    </Suspense>
   );
 }

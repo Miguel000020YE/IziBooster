@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
@@ -10,33 +11,35 @@ export interface CurrentSession {
   profile: UserProfile | null;
 }
 
-export async function getCurrentUserWithProfile(): Promise<CurrentSession> {
-  if (!isSupabaseConfigured()) {
-    return { supabaseConfigured: false, user: null, profile: null };
-  }
-
-  try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return { supabaseConfigured: true, user: null, profile: null };
+export const getCurrentUserWithProfile = cache(
+  async (): Promise<CurrentSession> => {
+    if (!isSupabaseConfigured()) {
+      return { supabaseConfigured: false, user: null, profile: null };
     }
 
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .single();
+    try {
+      const supabase = await createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
-    return {
-      supabaseConfigured: true,
-      user: { id: user.id, email: user.email ?? null },
-      profile: profile ?? null,
-    };
-  } catch {
-    return { supabaseConfigured: true, user: null, profile: null };
+      if (!user) {
+        return { supabaseConfigured: true, user: null, profile: null };
+      }
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .single();
+
+      return {
+        supabaseConfigured: true,
+        user: { id: user.id, email: user.email ?? null },
+        profile: profile ?? null,
+      };
+    } catch {
+      return { supabaseConfigured: true, user: null, profile: null };
+    }
   }
-}
+);
