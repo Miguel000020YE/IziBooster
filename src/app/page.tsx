@@ -1,25 +1,14 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import {
-  Activity,
   CheckCircle2,
   ShieldCheck,
-  Smartphone,
   Sparkles,
-  Tag,
-  Zap,
 } from "lucide-react";
 import { FaqAccordion } from "@/components/faq-accordion";
 import { Footer } from "@/components/footer";
 import { Navbar } from "@/components/navbar";
 import { NavbarServer } from "@/components/navbar-server";
 import { ExpressOrderFunnel } from "@/components/order/express-order-funnel";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { getCurrentUserWithProfile } from "@/lib/auth/session";
 import {
   FALLBACK_SERVICES,
@@ -136,72 +125,6 @@ export default function HomePage({
           >
             <ExpressOrderSection searchParams={searchParams} />
           </Suspense>
-        </section>
-
-        {/* Comment ça marche (3 cartes simples) */}
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-violet-600">
-                MODE D&apos;EMPLOI
-              </p>
-              <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-[#120d26]">
-                Comment ça marche ?
-              </h2>
-            </div>
-            <Link
-              href="/tarifs"
-              className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-violet-700 hover:border-violet-400 hover:bg-violet-50"
-            >
-              <Tag className="size-3.5" />
-              Voir la grille des tarifs
-            </Link>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-3">
-            {[
-              {
-                num: "01",
-                icon: Zap,
-                title: "Sélectionnez & collez le lien",
-                desc: "Choisissez le réseau, le service souhaité puis collez le lien public de votre profil ou vidéo.",
-              },
-              {
-                num: "02",
-                icon: Smartphone,
-                title: "Rechargez par Mobile Money",
-                desc: "Wave, Orange Money, MTN MoMo, Moov Money ou Carte via FeexPay en FCFA ou USD.",
-              },
-              {
-                num: "03",
-                icon: Activity,
-                title: "Suivez votre livraison",
-                desc: "Livraison automatisée 24/7 avec barre de progression, garantie Refill et remboursement auto.",
-              },
-            ].map((step) => {
-              const Icon = step.icon;
-              return (
-                <Card key={step.num} className="card-3d-hover">
-                  <CardHeader className="pb-2">
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex w-fit rounded-full border border-violet-200 bg-violet-50 px-3 py-0.5 text-[11px] font-bold uppercase tracking-widest text-violet-700">
-                        Étape {step.num}
-                      </span>
-                      <span className="flex size-8 items-center justify-center rounded-full bg-violet-600 text-white">
-                        <Icon className="size-4" />
-                      </span>
-                    </div>
-                    <CardTitle className="pt-2 text-base font-bold text-[#120d26]">
-                      {step.title}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="text-sm leading-relaxed text-[#5b5478]">
-                    {step.desc}
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
         </section>
 
         {/* FAQ claire façon Exo Booster */}
