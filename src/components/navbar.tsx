@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Globe,
   LayoutDashboard,
@@ -33,37 +34,42 @@ export function Navbar({
   balanceUsd = 0,
   isAdmin = false,
 }: NavbarProps) {
-  const { currency, setCurrency, locale, setLocale } = useAppPreferences();
+  const pathname = usePathname();
+  const { currency, locale, setLocale } = useAppPreferences();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const displayBalance = currency === "USD" ? balanceUsd : balanceXof;
 
   const navLinks = [
     {
       href: "/#commander",
+      match: "/",
       label: locale === "fr" ? "Commander" : "Order",
       icon: Zap,
     },
     {
       href: "/tarifs",
+      match: "/tarifs",
       label: locale === "fr" ? "Tarifs" : "Pricing",
       icon: Tag,
     },
     {
       href: "/services/tiktok/acheter-followers-tiktok",
+      match: "/services",
       label: locale === "fr" ? "Services" : "Services",
       icon: Sparkles,
     },
     {
       href: "/dashboard",
+      match: "/dashboard",
       label: locale === "fr" ? "Tableau de bord" : "Dashboard",
       icon: LayoutDashboard,
     },
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-violet-200/70 bg-white/90 backdrop-blur-xl shadow-[0_4px_20px_-10px_rgba(124,58,237,0.12)]">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
-        <Link href="/" className="group flex items-center gap-2.5">
+    <header className="sticky top-0 z-40 border-b border-violet-200/80 bg-white/95 backdrop-blur-xl shadow-[0_6px_24px_-12px_rgba(124,58,237,0.16)]">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+        <Link href="/" className="group flex shrink-0 items-center gap-2.5">
           <div className="flex size-9 items-center justify-center rounded-xl bg-violet-600 text-white shadow-sm shadow-violet-600/30 transition-transform duration-150 group-hover:scale-105">
             <Rocket className="size-4.5" />
           </div>
@@ -74,28 +80,53 @@ export function Navbar({
           </div>
         </Link>
 
-        <nav className="hidden items-center gap-6 whitespace-nowrap text-sm font-medium text-[#5b5478] lg:flex">
-          {navLinks.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="transition-colors hover:text-violet-700"
-            >
-              {item.label}
-            </Link>
-          ))}
+        {/* Barre de navigation desktop enrichie avec icônes et état actif */}
+        <nav
+          aria-label="Navigation principale"
+          className="hidden items-center gap-1 rounded-full border border-violet-200/80 bg-[#f7f4ff] p-1 whitespace-nowrap lg:flex"
+        >
+          {navLinks.map((item) => {
+            const Icon = item.icon;
+            const active =
+              item.match === "/"
+                ? pathname === "/"
+                : pathname.startsWith(item.match);
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-all ${
+                  active
+                    ? "bg-violet-600 text-white shadow-sm shadow-violet-600/25"
+                    : "text-[#4b4466] hover:bg-white hover:text-violet-700 hover:shadow-xs"
+                }`}
+              >
+                <Icon
+                  className={`size-3.5 ${
+                    active ? "text-white" : "text-violet-600"
+                  }`}
+                />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
           {isAdmin && (
             <Link
               href="/admin"
-              className="inline-flex items-center gap-1 rounded-full border border-violet-300 bg-violet-50 px-2.5 py-0.5 text-xs font-semibold text-violet-700 transition-colors hover:bg-violet-100"
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-all ${
+                pathname.startsWith("/admin")
+                  ? "bg-violet-700 text-white shadow-sm"
+                  : "text-violet-700 hover:bg-white hover:shadow-xs"
+              }`}
             >
-              <ShieldCheck className="size-3.5 text-violet-600" />
+              <ShieldCheck className="size-3.5" />
               Admin
             </Link>
           )}
         </nav>
 
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-2">
           {isAdmin && (
             <Link
               href="/admin"
@@ -108,37 +139,13 @@ export function Navbar({
             </Link>
           )}
 
-          <div className="flex items-center rounded-full border border-violet-200 bg-[#f5f2ff] p-0.5 text-[11px] font-semibold sm:text-xs">
-            <button
-              type="button"
-              onClick={() => setCurrency("XOF")}
-              className={`cursor-pointer rounded-full px-2.5 py-1 transition-all ${
-                currency === "XOF"
-                  ? "bg-violet-600 text-white shadow-xs"
-                  : "text-[#625b7a] hover:text-violet-700"
-              }`}
-            >
-              FCFA
-            </button>
-            <button
-              type="button"
-              onClick={() => setCurrency("USD")}
-              className={`cursor-pointer rounded-full px-2.5 py-1 transition-all ${
-                currency === "USD"
-                  ? "bg-violet-600 text-white shadow-xs"
-                  : "text-[#625b7a] hover:text-violet-700"
-              }`}
-            >
-              USD
-            </button>
-          </div>
-
           <button
             type="button"
             onClick={() => setLocale(locale === "fr" ? "en" : "fr")}
-            className="hidden cursor-pointer rounded-full border border-violet-200 bg-white px-2.5 py-1.5 text-xs font-semibold uppercase text-[#4b4466] transition-colors hover:border-violet-400 hover:text-violet-700 sm:inline-flex"
+            className="hidden cursor-pointer items-center gap-1 rounded-full border border-violet-200 bg-white px-3 py-1.5 text-xs font-semibold uppercase text-[#4b4466] transition-colors hover:border-violet-400 hover:text-violet-700 sm:inline-flex"
             title="Changer de langue"
           >
+            <Globe className="size-3.5 text-violet-600" />
             {locale}
           </button>
 
@@ -160,9 +167,7 @@ export function Navbar({
               className="btn-shimmer inline-flex h-9 items-center gap-1.5 rounded-full bg-violet-600 px-3.5 text-xs font-semibold text-white shadow-sm shadow-violet-600/25 transition-all hover:bg-violet-700 sm:px-4"
             >
               <LogIn className="size-3.5" />
-              <span className="hidden xs:inline sm:inline">
-                {locale === "fr" ? "Connexion" : "Sign in"}
-              </span>
+              <span>{locale === "fr" ? "Connexion" : "Sign in"}</span>
             </Link>
           )}
 
