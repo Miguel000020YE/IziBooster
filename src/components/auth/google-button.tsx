@@ -13,7 +13,7 @@ interface GoogleAuthButtonProps {
 }
 
 export function GoogleAuthButton({
-  nextPath = "/dashboard",
+  nextPath = "/",
   disabled = false,
   onError,
 }: GoogleAuthButtonProps) {

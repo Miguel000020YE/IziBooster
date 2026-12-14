@@ -106,7 +106,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           return;
         }
 
-        router.push("/dashboard");
+        router.push("/");
         router.refresh();
       } else {
         const { error: signInError } = await supabase.auth.signInWithPassword({
@@ -119,7 +119,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           return;
         }
 
-        router.push("/dashboard");
+        router.push("/");
         router.refresh();
       }
     } catch {
@@ -144,7 +144,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
       <CardContent className="space-y-4">
         <GoogleAuthButton
-          nextPath="/dashboard"
+          nextPath="/"
           disabled={loading}
           onError={(msg) => setError(msg)}
         />
@@ -239,7 +239,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
         <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
           <ShieldCheck className="size-3.5 text-emerald-600" />
-          Accès direct au tableau de bord
+          Accès direct au tunnel de commande
         </p>
 
         <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
