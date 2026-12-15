@@ -503,7 +503,7 @@ export function ExpressOrderFunnel({
                 <ChevronLeft className="size-4" />
               </button>
             )}
-            <span className="text-xs font-semibold text-[#5b5478]">
+            <span className="text-xs font-semibold text-[#5b5478] dark:text-muted-foreground sm:text-[13px]">
               {isEn ? `Step ${step} of 4` : `Étape ${step} sur 4`}
             </span>
           </div>
@@ -512,12 +512,14 @@ export function ExpressOrderFunnel({
             <button
               type="button"
               onClick={() => setRechargeModalOpen(true)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-violet-200 bg-white px-3 py-1 text-xs font-semibold text-violet-800 shadow-xs transition-colors hover:bg-violet-50"
+              className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-violet-300 bg-violet-50/90 pl-3 pr-1.5 text-[13px] font-bold text-[#120d26] shadow-sm shadow-violet-600/12 transition-all hover:border-violet-400 hover:bg-violet-100/80 active:scale-[0.98] dark:border-violet-700/70 dark:bg-violet-950/60 dark:text-white dark:hover:bg-violet-900/70"
             >
-              <Wallet className="size-3.5 text-violet-600" />
-              <span>{formatMoney(currentWalletBalance, currency)}</span>
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-violet-600 px-2 py-0.5 text-[10px] font-bold text-white">
-                <Plus className="size-2.5" />
+              <Wallet className="size-4 shrink-0 text-violet-600 dark:text-violet-300" />
+              <span className="tabular-nums">
+                {formatMoney(currentWalletBalance, currency)}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-violet-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-xs">
+                <Plus className="size-3" strokeWidth={2.5} />
                 {isEn ? "Top up" : "Recharger"}
               </span>
             </button>
