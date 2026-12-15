@@ -30,6 +30,7 @@ export function MobileBottomNav({ onNavigate }: MobileBottomNavProps) {
       <div className="mx-auto grid h-16 max-w-lg grid-cols-4 items-center">
         <Link
           href="/"
+          prefetch={true}
           onClick={onNavigate}
           className={`${itemBaseClass} ${
             isOrderActive
@@ -45,6 +46,7 @@ export function MobileBottomNav({ onNavigate }: MobileBottomNavProps) {
 
         <Link
           href="/orders"
+          prefetch={true}
           onClick={onNavigate}
           className={`${itemBaseClass} ${
             isOrdersActive
@@ -60,6 +62,7 @@ export function MobileBottomNav({ onNavigate }: MobileBottomNavProps) {
 
         <Link
           href="/wallet"
+          prefetch={true}
           onClick={onNavigate}
           className={`${itemBaseClass} ${
             isWalletActive
@@ -75,6 +78,7 @@ export function MobileBottomNav({ onNavigate }: MobileBottomNavProps) {
 
         <Link
           href="/more"
+          prefetch={true}
           onClick={onNavigate}
           className={`${itemBaseClass} ${
             isMoreActive

@@ -1,8 +1,6 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Footer } from "@/components/footer";
-import { Navbar } from "@/components/navbar";
 import { NavbarServer } from "@/components/navbar-server";
 import {
   OrdersPageClient,
@@ -48,20 +46,10 @@ async function OrdersContent() {
 export default function OrdersPage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <Suspense fallback={<Navbar />}>
-        <NavbarServer />
-      </Suspense>
+      <NavbarServer />
 
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        <Suspense
-          fallback={
-            <div className="py-12 text-center text-sm text-muted-foreground">
-              Chargement de vos commandes...
-            </div>
-          }
-        >
-          <OrdersContent />
-        </Suspense>
+        <OrdersContent />
       </main>
 
       <Footer />

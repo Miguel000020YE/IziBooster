@@ -7,10 +7,16 @@ import { cn } from "cn";
 interface DialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  hideCloseButton?: boolean;
   children: React.ReactNode;
 }
 
-export function Dialog({ open, onOpenChange, children }: DialogProps) {
+export function Dialog({
+  open,
+  onOpenChange,
+  hideCloseButton = false,
+  children,
+}: DialogProps) {
   React.useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -31,15 +37,17 @@ export function Dialog({ open, onOpenChange, children }: DialogProps) {
         if (e.target === e.currentTarget) onOpenChange(false);
       }}
     >
-      <div className="relative w-full max-w-md rounded-xl border border-border bg-card p-6 text-card-foreground shadow-xl animate-in fade-in-0 zoom-in-95 duration-150">
-        <button
-          type="button"
-          onClick={() => onOpenChange(false)}
-          className="absolute right-4 top-4 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          aria-label="Fermer"
-        >
-          <X className="size-4" />
-        </button>
+      <div className="relative w-full max-w-md rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-xl animate-in fade-in-0 zoom-in-95 duration-150">
+        {!hideCloseButton && (
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="absolute right-4 top-4 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            aria-label="Fermer"
+          >
+            <X className="size-4" />
+          </button>
+        )}
         {children}
       </div>
     </div>

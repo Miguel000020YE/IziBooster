@@ -1,9 +1,8 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { Rocket, ShieldCheck } from "lucide-react";
 import { getCurrentUserWithProfile } from "@/lib/auth/session";
 
-async function FooterVisibility() {
+export async function Footer() {
   const session = await getCurrentUserWithProfile();
 
   // Le pied de page est réservé aux visiteurs non connectés
@@ -96,13 +95,5 @@ async function FooterVisibility() {
         </div>
       </div>
     </footer>
-  );
-}
-
-export function Footer() {
-  return (
-    <Suspense fallback={null}>
-      <FooterVisibility />
-    </Suspense>
   );
 }

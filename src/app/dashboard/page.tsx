@@ -1,8 +1,6 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Footer } from "@/components/footer";
-import { Navbar } from "@/components/navbar";
 import { NavbarServer } from "@/components/navbar-server";
 import { DashboardClient } from "@/components/dashboard/dashboard-client";
 import { Badge } from "@/components/ui/badge";
@@ -114,20 +112,10 @@ export default function DashboardPage({
 }) {
   return (
     <div className="flex min-h-screen flex-col">
-      <Suspense fallback={<Navbar />}>
-        <NavbarServer />
-      </Suspense>
+      <NavbarServer />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
-        <Suspense
-          fallback={
-            <div className="py-12 text-center text-sm text-muted-foreground">
-              Chargement de votre tableau de bord...
-            </div>
-          }
-        >
-          <DashboardContent searchParams={searchParams} />
-        </Suspense>
+        <DashboardContent searchParams={searchParams} />
       </main>
 
       <Footer />

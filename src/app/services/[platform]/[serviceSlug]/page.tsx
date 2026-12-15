@@ -1,10 +1,8 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowRight, ChevronRight, HelpCircle } from "lucide-react";
 import { Footer } from "@/components/footer";
-import { Navbar } from "@/components/navbar";
 import { NavbarServer } from "@/components/navbar-server";
 import { ExpressOrderFunnel } from "@/components/order/express-order-funnel";
 import { Badge } from "@/components/ui/badge";
@@ -147,9 +145,7 @@ export default async function SeoServicePage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
 
-      <Suspense fallback={<Navbar />}>
-        <NavbarServer />
-      </Suspense>
+      <NavbarServer />
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-10 px-4 py-8 sm:px-6 sm:py-12">
         {/* Fil d'Ariane */}
@@ -181,21 +177,10 @@ export default async function SeoServicePage({
 
         {/* Tunnel d'achat pré-rempli */}
         <section>
-          <Suspense
-            fallback={
-              <ExpressOrderFunnel
-                services={FALLBACK_SERVICES}
-                initialPlatform={page.platform}
-                initialServiceId={page.serviceId}
-                isAuthenticated={false}
-              />
-            }
-          >
-            <PreselectedFunnel
-              platform={page.platform}
-              serviceId={page.serviceId}
-            />
-          </Suspense>
+          <PreselectedFunnel
+            platform={page.platform}
+            serviceId={page.serviceId}
+          />
         </section>
 
         {/* FAQ structurée */}

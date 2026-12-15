@@ -464,15 +464,34 @@ export function ExpressOrderFunnel({
     }
   }
 
-  function handleResetWizard() {
+  const handleResetWizard = React.useCallback(() => {
+    try {
+      sessionStorage.removeItem(PENDING_ORDER_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
     setCompletedOrderId(null);
     setStepError(null);
+    setAuthModalOpen(false);
+    setRechargeModalOpen(false);
     setTargetUrl("");
+    setSelectedPlatform("tiktok");
     setSelectedCategory("");
     setSelectedServiceId("");
+    setQuantity(100);
     setStep2Sub("category");
     setStep(1);
-  }
+  }, []);
+
+  React.useEffect(() => {
+    const onReset = () => {
+      handleResetWizard();
+    };
+    window.addEventListener("izibooster:reset-funnel", onReset);
+    return () => {
+      window.removeEventListener("izibooster:reset-funnel", onReset);
+    };
+  }, [handleResetWizard]);
 
   const showBackArrow =
     (step === 2 || step === 3 || (step === 4 && !completedOrderId));

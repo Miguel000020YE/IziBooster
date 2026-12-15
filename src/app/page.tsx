@@ -1,11 +1,9 @@
-import { Suspense } from "react";
 import {
   CheckCircle2,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { Footer } from "@/components/footer";
-import { Navbar } from "@/components/navbar";
 import { NavbarServer } from "@/components/navbar-server";
 import { ExpressOrderFunnel } from "@/components/order/express-order-funnel";
 import { getCurrentUserWithProfile } from "@/lib/auth/session";
@@ -119,23 +117,8 @@ export default function HomePage({
 }) {
   return (
     <div className="flex min-h-screen flex-col">
-      <Suspense fallback={<Navbar />}>
-        <NavbarServer />
-      </Suspense>
-
-      <Suspense
-        fallback={
-          <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-4 sm:px-6 sm:py-6">
-            <ExpressOrderFunnel
-              services={FALLBACK_SERVICES}
-              isAuthenticated={false}
-            />
-          </main>
-        }
-      >
-        <HomeMain searchParams={searchParams} />
-      </Suspense>
-
+      <NavbarServer />
+      <HomeMain searchParams={searchParams} />
       <Footer />
     </div>
   );

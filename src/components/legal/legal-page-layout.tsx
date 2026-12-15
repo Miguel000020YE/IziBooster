@@ -1,8 +1,6 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowRight, Lock, ShieldCheck } from "lucide-react";
 import { Footer } from "@/components/footer";
-import { Navbar } from "@/components/navbar";
 import { NavbarServer } from "@/components/navbar-server";
 import { Badge } from "@/components/ui/badge";
 
@@ -47,9 +45,7 @@ export function LegalPageLayout({
 }: LegalPageLayoutProps) {
   return (
     <div className="flex min-h-screen flex-col">
-      <Suspense fallback={<Navbar />}>
-        <NavbarServer />
-      </Suspense>
+      <NavbarServer />
 
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <div className="mb-8 space-y-4">

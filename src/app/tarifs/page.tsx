@@ -1,8 +1,6 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ServicesCatalogClient } from "@/components/catalog/services-catalog-client";
 import { Footer } from "@/components/footer";
-import { Navbar } from "@/components/navbar";
 import { NavbarServer } from "@/components/navbar-server";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -45,9 +43,7 @@ async function CatalogContent() {
 export default function TarifsPage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <Suspense fallback={<Navbar />}>
-        <NavbarServer />
-      </Suspense>
+      <NavbarServer />
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6 sm:py-12">
         <section className="space-y-3">
@@ -61,11 +57,7 @@ export default function TarifsPage() {
           </p>
         </section>
 
-        <Suspense
-          fallback={<ServicesCatalogClient services={FALLBACK_SERVICES} />}
-        >
-          <CatalogContent />
-        </Suspense>
+        <CatalogContent />
       </main>
 
       <Footer />

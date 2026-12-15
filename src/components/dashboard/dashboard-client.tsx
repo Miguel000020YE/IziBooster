@@ -17,6 +17,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import { SignOutConfirmDialog } from "@/components/auth/sign-out-confirm-dialog";
 import { useAppPreferences } from "@/components/providers/app-preferences";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -105,6 +106,8 @@ export function DashboardClient({
     "orders" | "transactions" | "affiliate" | "support"
   >("orders");
   const [rechargeOpen, setRechargeOpen] = React.useState(initialRechargeOpen);
+  const [signOutConfirmOpen, setSignOutConfirmOpen] = React.useState(false);
+  const [signingOut, setSigningOut] = React.useState(false);
   const [refillLoadingId, setRefillLoadingId] = React.useState<string | null>(
     null
   );
@@ -182,10 +185,16 @@ export function DashboardClient({
   }
 
   async function handleSignOut() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/");
-    router.refresh();
+    setSigningOut(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      setSignOutConfirmOpen(false);
+      router.push("/connexion");
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
   }
 
   return (
@@ -217,7 +226,7 @@ export function DashboardClient({
             <Plus className="size-4" />
             Nouvelle commande
           </Link>
-          <Button variant="ghost" size="sm" onClick={handleSignOut}>
+          <Button variant="ghost" size="sm" onClick={() => setSignOutConfirmOpen(true)}>
             <LogOut className="mr-1.5 size-4" />
             Déconnexion
           </Button>
@@ -624,6 +633,13 @@ export function DashboardClient({
         open={rechargeOpen}
         onOpenChange={setRechargeOpen}
         defaultAmount={initialRechargeAmount}
+      />
+
+      <SignOutConfirmDialog
+        open={signOutConfirmOpen}
+        onOpenChange={setSignOutConfirmOpen}
+        onConfirm={handleSignOut}
+        loading={signingOut}
       />
     </div>
   );

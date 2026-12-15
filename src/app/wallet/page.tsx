@@ -1,8 +1,6 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Footer } from "@/components/footer";
-import { Navbar } from "@/components/navbar";
 import { NavbarServer } from "@/components/navbar-server";
 import { WalletPageClient } from "@/components/wallet/wallet-page-client";
 import { getCurrentUserWithProfile } from "@/lib/auth/session";
@@ -78,20 +76,10 @@ export default function WalletPage({
 }) {
   return (
     <div className="flex min-h-screen flex-col">
-      <Suspense fallback={<Navbar />}>
-        <NavbarServer />
-      </Suspense>
+      <NavbarServer />
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-5 sm:px-6 sm:py-8">
-        <Suspense
-          fallback={
-            <div className="py-12 text-center text-sm text-muted-foreground">
-              Chargement de votre portefeuille...
-            </div>
-          }
-        >
-          <WalletContent searchParams={searchParams} />
-        </Suspense>
+        <WalletContent searchParams={searchParams} />
       </main>
 
       <Footer />

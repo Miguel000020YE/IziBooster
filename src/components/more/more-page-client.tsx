@@ -20,6 +20,7 @@ import {
   User,
   Wallet,
 } from "lucide-react";
+import { SignOutConfirmDialog } from "@/components/auth/sign-out-confirm-dialog";
 import { FAQS } from "@/components/faq-accordion";
 import { useAppPreferences } from "@/components/providers/app-preferences";
 import { Badge } from "@/components/ui/badge";
@@ -127,6 +128,7 @@ export function MorePageClient({
   const [supportOpen, setSupportOpen] = React.useState(false);
   const [faqOpen, setFaqOpen] = React.useState(false);
   const [openFaqIdx, setOpenFaqIdx] = React.useState<number | null>(0);
+  const [signOutConfirmOpen, setSignOutConfirmOpen] = React.useState(false);
   const [signingOut, setSigningOut] = React.useState(false);
 
   // État formulaire support
@@ -503,15 +505,10 @@ export function MorePageClient({
       {displayEmail ? (
         <button
           type="button"
-          onClick={handleSignOut}
-          disabled={signingOut}
-          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-red-200/70 bg-red-50/90 py-3.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-100 disabled:opacity-50 dark:border-red-900/40 dark:bg-red-950/35 dark:text-red-400 dark:hover:bg-red-950/55"
+          onClick={() => setSignOutConfirmOpen(true)}
+          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-red-200/70 bg-red-50/90 py-3.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-100 dark:border-red-900/40 dark:bg-red-950/35 dark:text-red-400 dark:hover:bg-red-950/55"
         >
-          {signingOut ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <LogOut className="size-4" />
-          )}
+          <LogOut className="size-4" />
           <span>{locale === "fr" ? "Se déconnecter" : "Sign out"}</span>
         </button>
       ) : null}
@@ -559,15 +556,13 @@ export function MorePageClient({
 
             <button
               type="button"
-              onClick={handleSignOut}
-              disabled={signingOut}
-              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 py-3 text-sm font-semibold text-red-600 transition-colors hover:bg-red-100 disabled:opacity-50 dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-400"
+              onClick={() => {
+                setAccountOpen(false);
+                setSignOutConfirmOpen(true);
+              }}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 py-3 text-sm font-semibold text-red-600 transition-colors hover:bg-red-100 dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-400"
             >
-              {signingOut ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <LogOut className="size-4" />
-              )}
+              <LogOut className="size-4" />
               <span>{locale === "fr" ? "Se déconnecter" : "Sign out"}</span>
             </button>
           </div>
@@ -880,6 +875,13 @@ export function MorePageClient({
           })}
         </div>
       </Dialog>
+
+      <SignOutConfirmDialog
+        open={signOutConfirmOpen}
+        onOpenChange={setSignOutConfirmOpen}
+        onConfirm={handleSignOut}
+        loading={signingOut}
+      />
     </div>
   );
 }

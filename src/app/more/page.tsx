@@ -1,9 +1,7 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { Footer } from "@/components/footer";
 import { MorePageClient } from "@/components/more/more-page-client";
-import { Navbar } from "@/components/navbar";
 import { NavbarServer } from "@/components/navbar-server";
 import { getCurrentUserWithProfile } from "@/lib/auth/session";
 import {
@@ -97,20 +95,10 @@ async function MoreContent() {
 export default function MorePage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <Suspense fallback={<Navbar />}>
-        <NavbarServer />
-      </Suspense>
+      <NavbarServer />
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-5 sm:px-6 sm:py-8">
-        <Suspense
-          fallback={
-            <div className="py-12 text-center text-sm text-muted-foreground">
-              Chargement des paramètres...
-            </div>
-          }
-        >
-          <MoreContent />
-        </Suspense>
+        <MoreContent />
       </main>
 
       <Footer />

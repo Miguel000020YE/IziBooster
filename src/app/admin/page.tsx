@@ -1,10 +1,8 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminPanelClient } from "@/components/admin/admin-panel-client";
 import { AdminSyncButton } from "@/components/admin/admin-sync-button";
 import { Footer } from "@/components/footer";
-import { Navbar } from "@/components/navbar";
 import { NavbarServer } from "@/components/navbar-server";
 import { Badge } from "@/components/ui/badge";
 import { getCurrentUserWithProfile } from "@/lib/auth/session";
@@ -170,19 +168,9 @@ async function AdminContent() {
 export default function AdminPage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <Suspense fallback={<Navbar />}>
-        <NavbarServer />
-      </Suspense>
+      <NavbarServer />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
-        <Suspense
-          fallback={
-            <div className="py-12 text-center text-sm text-muted-foreground">
-              Chargement du panneau d&apos;administration...
-            </div>
-          }
-        >
-          <AdminContent />
-        </Suspense>
+        <AdminContent />
       </main>
       <Footer />
     </div>
