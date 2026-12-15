@@ -5,13 +5,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Globe,
-  LayoutDashboard,
+  List,
   LogIn,
   LogOut,
   Menu,
   Rocket,
   ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
   Tag,
   Wallet,
   X,
@@ -75,36 +75,42 @@ export function Navbar({
       icon: Zap,
     },
     {
+      href: "/orders",
+      match: "/orders",
+      label: locale === "fr" ? "Mes commandes" : "My orders",
+      icon: List,
+    },
+    {
+      href: "/wallet",
+      match: "/wallet",
+      label: locale === "fr" ? "Portefeuille" : "Wallet",
+      icon: Wallet,
+    },
+    {
       href: "/tarifs",
       match: "/tarifs",
       label: locale === "fr" ? "Tarifs" : "Pricing",
       icon: Tag,
     },
     {
-      href: "/services/tiktok/acheter-followers-tiktok",
-      match: "/services",
-      label: locale === "fr" ? "Services" : "Services",
-      icon: Sparkles,
-    },
-    {
-      href: "/dashboard",
-      match: "/dashboard",
-      label: locale === "fr" ? "Tableau de bord" : "Dashboard",
-      icon: LayoutDashboard,
+      href: "/more",
+      match: "/more",
+      label: locale === "fr" ? "Plus" : "More",
+      icon: SlidersHorizontal,
     },
   ];
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-violet-200/80 bg-white/95 backdrop-blur-xl shadow-[0_6px_24px_-12px_rgba(124,58,237,0.16)]">
+      <header className="sticky top-0 z-50 border-b border-violet-200/80 bg-white/95 backdrop-blur-xl shadow-[0_6px_24px_-12px_rgba(124,58,237,0.16)] dark:border-violet-900/50 dark:bg-[#161126]/95">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <Link href="/" className="group flex shrink-0 items-center gap-2.5">
             <div className="flex size-9 items-center justify-center rounded-xl bg-violet-600 text-white shadow-sm shadow-violet-600/30 transition-transform duration-150 group-hover:scale-105">
               <Rocket className="size-4.5" />
             </div>
             <div className="flex items-center">
-              <span className="text-base font-extrabold leading-none tracking-tight text-[#120d26] sm:text-lg">
-                Izi<span className="text-violet-600">Booster</span>
+              <span className="text-base font-extrabold leading-none tracking-tight text-[#120d26] dark:text-white sm:text-lg">
+                Izi<span className="text-violet-600 dark:text-violet-400">Booster</span>
               </span>
             </div>
           </Link>
@@ -112,7 +118,7 @@ export function Navbar({
           {/* Barre de navigation desktop enrichie avec icônes et état actif */}
           <nav
             aria-label="Navigation principale"
-            className="hidden items-center gap-1 rounded-full border border-violet-200/80 bg-[#f7f4ff] p-1 whitespace-nowrap lg:flex"
+            className="hidden items-center gap-1 rounded-full border border-violet-200/80 bg-[#f7f4ff] p-1 whitespace-nowrap lg:flex dark:border-violet-900/50 dark:bg-[#221b38]"
           >
             {navLinks.map((item) => {
               const Icon = item.icon;
@@ -128,12 +134,12 @@ export function Navbar({
                   className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-all ${
                     active
                       ? "bg-violet-600 text-white shadow-sm shadow-violet-600/25"
-                      : "text-[#4b4466] hover:bg-white hover:text-violet-700 hover:shadow-xs"
+                      : "text-[#4b4466] hover:bg-white hover:text-violet-700 hover:shadow-xs dark:text-[#c7bfe3] dark:hover:bg-[#2d2447] dark:hover:text-white"
                   }`}
                 >
                   <Icon
                     className={`size-3.5 ${
-                      active ? "text-white" : "text-violet-600"
+                      active ? "text-white" : "text-violet-600 dark:text-violet-400"
                     }`}
                   />
                   <span>{item.label}</span>
@@ -146,7 +152,7 @@ export function Navbar({
                 className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-all ${
                   pathname.startsWith("/admin")
                     ? "bg-violet-700 text-white shadow-sm"
-                    : "text-violet-700 hover:bg-white hover:shadow-xs"
+                    : "text-violet-700 hover:bg-white hover:shadow-xs dark:text-violet-300 dark:hover:bg-[#2d2447]"
                 }`}
               >
                 <ShieldCheck className="size-3.5" />
@@ -159,11 +165,11 @@ export function Navbar({
             {isAdmin && (
               <Link
                 href="/admin"
-                className="inline-flex items-center gap-1 rounded-full border border-violet-300 bg-violet-50 px-2.5 py-1.5 text-xs font-semibold text-violet-700 transition-colors hover:bg-violet-100 lg:hidden"
+                className="inline-flex items-center gap-1 rounded-full border border-violet-300 bg-violet-50 px-2.5 py-1.5 text-xs font-semibold text-violet-700 transition-colors hover:bg-violet-100 lg:hidden dark:border-violet-700/60 dark:bg-violet-950/60 dark:text-violet-200"
                 title="Accéder au panel Admin"
                 aria-label="Accéder au panel Admin"
               >
-                <ShieldCheck className="size-3.5 text-violet-600" />
+                <ShieldCheck className="size-3.5 text-violet-600 dark:text-violet-300" />
                 <span className="hidden sm:inline">Admin</span>
               </Link>
             )}
@@ -171,24 +177,23 @@ export function Navbar({
             <button
               type="button"
               onClick={() => setLocale(locale === "fr" ? "en" : "fr")}
-              className="hidden cursor-pointer items-center gap-1 rounded-full border border-violet-200 bg-white px-3 py-1.5 text-xs font-semibold uppercase text-[#4b4466] transition-colors hover:border-violet-400 hover:text-violet-700 sm:inline-flex"
+              className="hidden cursor-pointer items-center gap-1 rounded-full border border-violet-200 bg-white px-3 py-1.5 text-xs font-semibold uppercase text-[#4b4466] transition-colors hover:border-violet-400 hover:text-violet-700 sm:inline-flex dark:border-violet-800/60 dark:bg-[#221b38] dark:text-[#c7bfe3]"
               title="Changer de langue"
             >
-              <Globe className="size-3.5 text-violet-600" />
+              <Globe className="size-3.5 text-violet-600 dark:text-violet-400" />
               {locale}
             </button>
 
             {userEmail ? (
               <>
                 <Link
-                  href="/dashboard"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#120d26] shadow-xs transition-all hover:border-violet-400 hover:bg-violet-50/50 sm:gap-2"
+                  href="/wallet"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#120d26] shadow-xs transition-all hover:border-violet-400 hover:bg-violet-50/50 sm:gap-2 dark:border-violet-800/60 dark:bg-[#221b38] dark:text-white dark:hover:bg-[#2d2447]"
                 >
-                  <Wallet className="size-3.5 text-emerald-600" />
+                  <Wallet className="size-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span>{formatMoney(displayBalance, currency)}</span>
-                  <Badge className="hidden border-violet-200 bg-violet-50 text-violet-700 sm:inline-flex">
-                    <LayoutDashboard className="mr-1 size-3" />
-                    Compte
+                  <Badge className="hidden border-violet-200 bg-violet-50 text-violet-700 sm:inline-flex dark:border-violet-700/60 dark:bg-violet-950/70 dark:text-violet-200">
+                    {locale === "fr" ? "Portefeuille" : "Wallet"}
                   </Badge>
                 </Link>
                 <button
@@ -197,7 +202,7 @@ export function Navbar({
                   disabled={signingOut}
                   title={locale === "fr" ? "Se déconnecter" : "Sign out"}
                   aria-label={locale === "fr" ? "Se déconnecter" : "Sign out"}
-                  className="hidden h-9 cursor-pointer items-center gap-1.5 rounded-full border border-violet-200 bg-white px-3 text-xs font-semibold text-[#5b5478] transition-colors hover:border-destructive/40 hover:bg-destructive/5 hover:text-destructive disabled:opacity-50 lg:inline-flex"
+                  className="hidden h-9 cursor-pointer items-center gap-1.5 rounded-full border border-violet-200 bg-white px-3 text-xs font-semibold text-[#5b5478] transition-colors hover:border-destructive/40 hover:bg-destructive/5 hover:text-destructive disabled:opacity-50 lg:inline-flex dark:border-violet-800/60 dark:bg-[#221b38] dark:text-[#c7bfe3]"
                 >
                   <LogOut className="size-3.5" />
                   <span>{locale === "fr" ? "Déconnexion" : "Sign out"}</span>
@@ -216,7 +221,7 @@ export function Navbar({
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full border border-violet-200 bg-white text-[#3b2678] transition-colors hover:border-violet-400 hover:bg-violet-50 lg:hidden"
+              className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full border border-violet-200 bg-white text-[#3b2678] transition-colors hover:border-violet-400 hover:bg-violet-50 lg:hidden dark:border-violet-800/60 dark:bg-[#221b38] dark:text-violet-200"
               aria-label={mobileOpen ? "Fermer le menu" : "Ouvrir le menu"}
               aria-expanded={mobileOpen}
             >
@@ -227,11 +232,7 @@ export function Navbar({
       </header>
 
       {/* Barre de navigation fixe en bas sur mobile */}
-      <MobileBottomNav
-        moreOpen={mobileOpen}
-        onToggleMore={() => setMobileOpen((prev) => !prev)}
-        onNavigate={() => setMobileOpen(false)}
-      />
+      <MobileBottomNav onNavigate={() => setMobileOpen(false)} />
 
       {/* Fond flouté bloquant le reste du site tant que le menu mobile est ouvert */}
       {mobileOpen && (
@@ -245,7 +246,7 @@ export function Navbar({
             role="dialog"
             aria-modal="true"
             aria-label="Menu de navigation mobile"
-            className="fixed inset-x-0 top-16 z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-violet-200 bg-white px-4 py-4 shadow-xl lg:hidden"
+            className="fixed inset-x-0 top-16 z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-violet-200 bg-white px-4 py-4 shadow-xl lg:hidden dark:border-violet-900/50 dark:bg-[#161126]"
           >
             <nav className="grid gap-1.5">
               {navLinks.map((item) => {
@@ -255,9 +256,9 @@ export function Navbar({
                     key={item.href}
                     href={item.href}
                     onClick={() => setMobileOpen(false)}
-                    className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-[#120d26] transition-colors hover:bg-violet-50 hover:text-violet-700"
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-[#120d26] transition-colors hover:bg-violet-50 hover:text-violet-700 dark:text-white dark:hover:bg-[#221b38]"
                   >
-                    <Icon className="size-4 text-violet-600" />
+                    <Icon className="size-4 text-violet-600 dark:text-violet-400" />
                     {item.label}
                   </Link>
                 );

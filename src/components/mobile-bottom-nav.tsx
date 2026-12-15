@@ -3,22 +3,20 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { List, Menu, Plus, Wallet } from "lucide-react";
+import { useAppPreferences } from "@/components/providers/app-preferences";
 
 interface MobileBottomNavProps {
-  moreOpen?: boolean;
-  onToggleMore?: () => void;
   onNavigate?: () => void;
 }
 
-export function MobileBottomNav({
-  moreOpen = false,
-  onToggleMore,
-  onNavigate,
-}: MobileBottomNavProps) {
+export function MobileBottomNav({ onNavigate }: MobileBottomNavProps) {
   const pathname = usePathname();
-  const isOrderActive = !moreOpen && pathname === "/";
-  const isOrdersActive = !moreOpen && pathname.startsWith("/orders");
-  const isWalletActive = !moreOpen && pathname.startsWith("/dashboard");
+  const { locale } = useAppPreferences();
+
+  const isOrderActive = pathname === "/";
+  const isOrdersActive = pathname.startsWith("/orders");
+  const isWalletActive = pathname.startsWith("/wallet");
+  const isMoreActive = pathname.startsWith("/more");
 
   const itemBaseClass =
     "flex h-full cursor-pointer flex-col items-center justify-center gap-1 px-1 text-[11px] leading-tight transition-colors";
@@ -26,7 +24,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label="Navigation mobile"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-violet-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_-8px_rgba(124,58,237,0.12)] backdrop-blur-xl lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-violet-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_-8px_rgba(124,58,237,0.12)] backdrop-blur-xl lg:hidden dark:border-violet-900/50 dark:bg-[#161126]/95"
     >
       <div className="mx-auto grid h-16 max-w-lg grid-cols-4 items-center">
         <Link
@@ -34,12 +32,14 @@ export function MobileBottomNav({
           onClick={onNavigate}
           className={`${itemBaseClass} ${
             isOrderActive
-              ? "font-semibold text-violet-600"
-              : "font-medium text-[#4b4466] hover:text-violet-700"
+              ? "font-semibold text-violet-600 dark:text-violet-400"
+              : "font-medium text-[#4b4466] hover:text-violet-700 dark:text-[#a59dc2] dark:hover:text-violet-300"
           }`}
         >
           <Plus className="size-5 shrink-0" strokeWidth={2.1} />
-          <span className="truncate">Commander</span>
+          <span className="truncate">
+            {locale === "fr" ? "Commander" : "Order"}
+          </span>
         </Link>
 
         <Link
@@ -47,51 +47,43 @@ export function MobileBottomNav({
           onClick={onNavigate}
           className={`${itemBaseClass} ${
             isOrdersActive
-              ? "font-semibold text-violet-600"
-              : "font-medium text-[#4b4466] hover:text-violet-700"
+              ? "font-semibold text-violet-600 dark:text-violet-400"
+              : "font-medium text-[#4b4466] hover:text-violet-700 dark:text-[#a59dc2] dark:hover:text-violet-300"
           }`}
         >
           <List className="size-5 shrink-0" strokeWidth={1.9} />
-          <span className="truncate">Mes commandes</span>
+          <span className="truncate">
+            {locale === "fr" ? "Mes commandes" : "Orders"}
+          </span>
         </Link>
 
         <Link
-          href="/dashboard?recharge=1"
+          href="/wallet"
           onClick={onNavigate}
           className={`${itemBaseClass} ${
             isWalletActive
-              ? "font-semibold text-violet-600"
-              : "font-medium text-[#4b4466] hover:text-violet-700"
+              ? "font-semibold text-violet-600 dark:text-violet-400"
+              : "font-medium text-[#4b4466] hover:text-violet-700 dark:text-[#a59dc2] dark:hover:text-violet-300"
           }`}
         >
           <Wallet className="size-5 shrink-0" strokeWidth={1.85} />
-          <span className="truncate">Portefeuille</span>
+          <span className="truncate">
+            {locale === "fr" ? "Portefeuille" : "Wallet"}
+          </span>
         </Link>
 
-        {onToggleMore ? (
-          <button
-            type="button"
-            onClick={onToggleMore}
-            aria-expanded={moreOpen}
-            className={`${itemBaseClass} ${
-              moreOpen
-                ? "font-semibold text-violet-600"
-                : "font-medium text-[#4b4466] hover:text-violet-700"
-            }`}
-          >
-            <Menu className="size-5 shrink-0" strokeWidth={1.9} />
-            <span className="truncate">Plus</span>
-          </button>
-        ) : (
-          <Link
-            href="/tarifs"
-            onClick={onNavigate}
-            className={`${itemBaseClass} font-medium text-[#4b4466] hover:text-violet-700`}
-          >
-            <Menu className="size-5 shrink-0" strokeWidth={1.9} />
-            <span className="truncate">Plus</span>
-          </Link>
-        )}
+        <Link
+          href="/more"
+          onClick={onNavigate}
+          className={`${itemBaseClass} ${
+            isMoreActive
+              ? "font-semibold text-violet-600 dark:text-violet-400"
+              : "font-medium text-[#4b4466] hover:text-violet-700 dark:text-[#a59dc2] dark:hover:text-violet-300"
+          }`}
+        >
+          <Menu className="size-5 shrink-0" strokeWidth={1.9} />
+          <span className="truncate">{locale === "fr" ? "Plus" : "More"}</span>
+        </Link>
       </div>
     </nav>
   );

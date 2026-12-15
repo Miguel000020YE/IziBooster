@@ -3,7 +3,7 @@
 import * as React from "react";
 import { ChevronDown, HelpCircle } from "lucide-react";
 
-const FAQS = [
+export const FAQS = [
   {
     q: "Combien de temps faut-il pour recevoir mes abonnés, likes ou vues ?",
     a: "La plupart des services démarrent automatiquement entre 2 et 15 minutes après la validation de votre commande. Le délai estimé est affiché sur chaque service.",
