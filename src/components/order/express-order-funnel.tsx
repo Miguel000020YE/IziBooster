@@ -1008,7 +1008,7 @@ export function ExpressOrderFunnel({
 
                 <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                   <Link
-                    href="/dashboard"
+                    href="/orders"
                     className="inline-flex h-10 items-center gap-2 rounded-full bg-violet-600 px-5 text-sm font-semibold text-white hover:bg-violet-700"
                   >
                     Suivre ma commande

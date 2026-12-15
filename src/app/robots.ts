@@ -18,7 +18,7 @@ export default function robots(): MetadataRoute.Robots {
           "/politique-remboursement",
           "/mentions-legales",
         ],
-        disallow: ["/api/", "/admin/", "/dashboard/"],
+        disallow: ["/api/", "/admin/", "/dashboard/", "/orders/"],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

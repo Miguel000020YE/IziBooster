@@ -1,8 +1,7 @@
 "use client";
 
-import * as React from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { List, Menu, Plus, Wallet } from "lucide-react";
 
 interface MobileBottomNavProps {
@@ -11,20 +10,15 @@ interface MobileBottomNavProps {
   onNavigate?: () => void;
 }
 
-function MobileBottomNavContent({
+export function MobileBottomNav({
   moreOpen = false,
   onToggleMore,
   onNavigate,
 }: MobileBottomNavProps) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const isRecharge = searchParams.get("recharge") === "1";
-
   const isOrderActive = !moreOpen && pathname === "/";
-  const isOrdersActive =
-    !moreOpen && pathname.startsWith("/dashboard") && !isRecharge;
-  const isWalletActive =
-    !moreOpen && pathname.startsWith("/dashboard") && isRecharge;
+  const isOrdersActive = !moreOpen && pathname.startsWith("/orders");
+  const isWalletActive = !moreOpen && pathname.startsWith("/dashboard");
 
   const itemBaseClass =
     "flex h-full cursor-pointer flex-col items-center justify-center gap-1 px-1 text-[11px] leading-tight transition-colors";
@@ -49,7 +43,7 @@ function MobileBottomNavContent({
         </Link>
 
         <Link
-          href="/dashboard"
+          href="/orders"
           onClick={onNavigate}
           className={`${itemBaseClass} ${
             isOrdersActive
@@ -100,13 +94,5 @@ function MobileBottomNavContent({
         )}
       </div>
     </nav>
-  );
-}
-
-export function MobileBottomNav(props: MobileBottomNavProps) {
-  return (
-    <React.Suspense fallback={null}>
-      <MobileBottomNavContent {...props} />
-    </React.Suspense>
   );
 }
