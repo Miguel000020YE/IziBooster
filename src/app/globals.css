@@ -119,6 +119,7 @@
   }
   html {
     @apply font-sans scroll-smooth;
+    scroll-padding-top: 5.25rem;
     color-scheme: light;
   }
   input[type="range"] {

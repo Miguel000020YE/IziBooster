@@ -30,7 +30,7 @@ export function MobileBottomNav({
     >
       <div className="mx-auto grid h-16 max-w-lg grid-cols-4 items-center">
         <Link
-          href="/#commander"
+          href="/"
           onClick={onNavigate}
           className={`${itemBaseClass} ${
             isOrderActive

@@ -69,7 +69,7 @@ export function Navbar({
 
   const navLinks = [
     {
-      href: "/#commander",
+      href: "/",
       match: "/",
       label: locale === "fr" ? "Commander" : "Order",
       icon: Zap,

@@ -268,7 +268,7 @@ export function OrdersPageClient({ initialOrders }: OrdersPageClientProps) {
             </button>
           ) : (
             <Link
-              href="/#commander"
+              href="/"
               className="btn-shimmer mt-5 inline-flex items-center justify-center rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white shadow-sm shadow-violet-600/25 transition-all hover:bg-violet-700"
             >
               Passer une commande

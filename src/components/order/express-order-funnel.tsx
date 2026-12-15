@@ -488,7 +488,7 @@ export function ExpressOrderFunnel({
   );
 
   return (
-    <div id="commander" className="space-y-4 sm:space-y-5">
+    <div id="commander" className="scroll-mt-20 space-y-4 sm:space-y-5">
       {/* Barre supérieure libre : retour + Étape X sur 4 + 4 segments de progression + Solde */}
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
