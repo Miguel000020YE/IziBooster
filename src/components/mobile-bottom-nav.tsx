@@ -1,52 +1,112 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { LayoutDashboard, ShoppingBag, Tag, Zap } from "lucide-react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { List, Menu, Plus, Wallet } from "lucide-react";
 
-const ITEMS = [
-  { href: "/#commander", match: "/", label: "Commander", icon: Zap },
-  { href: "/tarifs", match: "/tarifs", label: "Tarifs", icon: Tag },
-  { href: "/dashboard", match: "/dashboard", label: "Suivi", icon: ShoppingBag },
-  { href: "/dashboard?recharge=1", match: "/connexion", label: "Solde", icon: LayoutDashboard },
-] as const;
+interface MobileBottomNavProps {
+  moreOpen?: boolean;
+  onToggleMore?: () => void;
+  onNavigate?: () => void;
+}
 
-export function MobileBottomNav() {
+function MobileBottomNavContent({
+  moreOpen = false,
+  onToggleMore,
+  onNavigate,
+}: MobileBottomNavProps) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const isRecharge = searchParams.get("recharge") === "1";
+
+  const isOrderActive = !moreOpen && pathname === "/";
+  const isOrdersActive =
+    !moreOpen && pathname.startsWith("/dashboard") && !isRecharge;
+  const isWalletActive =
+    !moreOpen && pathname.startsWith("/dashboard") && isRecharge;
+
+  const itemBaseClass =
+    "flex h-full cursor-pointer flex-col items-center justify-center gap-1 px-1 text-[11px] leading-tight transition-colors";
 
   return (
     <nav
-      aria-label="Navigation rapide mobile"
-      className="border-t border-violet-100 bg-[#faf8ff]/95 px-3 py-2 lg:hidden"
+      aria-label="Navigation mobile"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-violet-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_-8px_rgba(124,58,237,0.12)] backdrop-blur-xl lg:hidden"
     >
-      <div className="mx-auto grid max-w-md grid-cols-4 gap-1.5">
-        {ITEMS.map((item) => {
-          const Icon = item.icon;
-          const active =
-            item.match === "/"
-              ? pathname === "/"
-              : pathname.startsWith(item.match);
+      <div className="mx-auto grid h-16 max-w-lg grid-cols-4 items-center">
+        <Link
+          href="/#commander"
+          onClick={onNavigate}
+          className={`${itemBaseClass} ${
+            isOrderActive
+              ? "font-semibold text-violet-600"
+              : "font-medium text-[#4b4466] hover:text-violet-700"
+          }`}
+        >
+          <Plus className="size-5 shrink-0" strokeWidth={2.1} />
+          <span className="truncate">Commander</span>
+        </Link>
 
-          return (
-            <Link
-              key={item.label}
-              href={item.href}
-              className={`flex items-center justify-center gap-1.5 rounded-full border py-1.5 text-[11px] font-semibold transition-all ${
-                active
-                  ? "border-violet-600 bg-violet-600 text-white shadow-sm shadow-violet-600/20"
-                  : "border-violet-200/80 bg-white text-[#4b4466] hover:border-violet-400 hover:text-violet-700"
-              }`}
-            >
-              <Icon
-                className={`size-3.5 shrink-0 ${
-                  active ? "text-white" : "text-violet-600"
-                }`}
-              />
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
+        <Link
+          href="/dashboard"
+          onClick={onNavigate}
+          className={`${itemBaseClass} ${
+            isOrdersActive
+              ? "font-semibold text-violet-600"
+              : "font-medium text-[#4b4466] hover:text-violet-700"
+          }`}
+        >
+          <List className="size-5 shrink-0" strokeWidth={1.9} />
+          <span className="truncate">Mes commandes</span>
+        </Link>
+
+        <Link
+          href="/dashboard?recharge=1"
+          onClick={onNavigate}
+          className={`${itemBaseClass} ${
+            isWalletActive
+              ? "font-semibold text-violet-600"
+              : "font-medium text-[#4b4466] hover:text-violet-700"
+          }`}
+        >
+          <Wallet className="size-5 shrink-0" strokeWidth={1.85} />
+          <span className="truncate">Portefeuille</span>
+        </Link>
+
+        {onToggleMore ? (
+          <button
+            type="button"
+            onClick={onToggleMore}
+            aria-expanded={moreOpen}
+            className={`${itemBaseClass} ${
+              moreOpen
+                ? "font-semibold text-violet-600"
+                : "font-medium text-[#4b4466] hover:text-violet-700"
+            }`}
+          >
+            <Menu className="size-5 shrink-0" strokeWidth={1.9} />
+            <span className="truncate">Plus</span>
+          </button>
+        ) : (
+          <Link
+            href="/tarifs"
+            onClick={onNavigate}
+            className={`${itemBaseClass} font-medium text-[#4b4466] hover:text-violet-700`}
+          >
+            <Menu className="size-5 shrink-0" strokeWidth={1.9} />
+            <span className="truncate">Plus</span>
+          </Link>
+        )}
       </div>
     </nav>
+  );
+}
+
+export function MobileBottomNav(props: MobileBottomNavProps) {
+  return (
+    <React.Suspense fallback={null}>
+      <MobileBottomNavContent {...props} />
+    </React.Suspense>
   );
 }

@@ -224,10 +224,14 @@ export function Navbar({
             </button>
           </div>
         </div>
-
-        {/* Barre de navigation rapide mobile placée en haut sous l'en-tête */}
-        {!mobileOpen && <MobileBottomNav />}
       </header>
+
+      {/* Barre de navigation fixe en bas sur mobile */}
+      <MobileBottomNav
+        moreOpen={mobileOpen}
+        onToggleMore={() => setMobileOpen((prev) => !prev)}
+        onNavigate={() => setMobileOpen(false)}
+      />
 
       {/* Fond flouté bloquant le reste du site tant que le menu mobile est ouvert */}
       {mobileOpen && (
