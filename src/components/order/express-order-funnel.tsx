@@ -516,7 +516,7 @@ export function ExpressOrderFunnel({
               <button
                 type="button"
                 onClick={handleGoBack}
-                className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full border border-violet-200 bg-white text-[#120d26] transition-colors hover:border-violet-400 hover:bg-violet-50"
+                className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full border border-violet-200 bg-white text-[#120d26] transition-colors hover:border-violet-400 hover:bg-violet-50 dark:border-violet-800/60 dark:bg-card dark:text-white dark:hover:bg-[#221b38]"
                 aria-label="Étape précédente"
               >
                 <ChevronLeft className="size-4" />
@@ -551,7 +551,9 @@ export function ExpressOrderFunnel({
             <div
               key={idx}
               className={`h-1.5 rounded-full transition-colors duration-200 ${
-                idx <= step ? "bg-violet-600" : "bg-violet-200/70"
+                idx <= step
+                  ? "bg-violet-600 dark:bg-violet-500"
+                  : "bg-violet-200/70 dark:bg-violet-900/50"
               }`}
             />
           ))}
@@ -562,7 +564,7 @@ export function ExpressOrderFunnel({
         {/* ÉTAPE 1 : Choix du réseau social (cartes libres sur le fond) */}
         {step === 1 && (
           <div className="space-y-3.5 sm:space-y-4">
-            <h2 className="text-[22px] font-extrabold leading-tight tracking-tight text-[#120d26] sm:text-2xl">
+            <h2 className="text-[22px] font-extrabold leading-tight tracking-tight text-[#120d26] dark:text-white sm:text-2xl">
               {isEn
                 ? "What do you want to grow?"
                 : "Que voulez-vous faire grandir ?"}
@@ -610,14 +612,14 @@ export function ExpressOrderFunnel({
               >
                 <PlatformIcon platform={selectedPlatform} className="size-5" />
               </span>
-              <h2 className="text-xl font-extrabold tracking-tight text-[#120d26] sm:text-2xl">
+              <h2 className="text-xl font-extrabold tracking-tight text-[#120d26] dark:text-white sm:text-2xl">
                 {isEn
                   ? `What do you need on ${activePlatformMeta?.label}?`
                   : `De quoi avez-vous besoin sur ${activePlatformMeta?.label} ?`}
               </h2>
             </div>
 
-            <div className="divide-y divide-violet-100 overflow-hidden rounded-[14px] border border-violet-200 bg-white shadow-xs">
+            <div className="divide-y divide-violet-100 overflow-hidden rounded-[14px] border border-violet-200 bg-white shadow-xs dark:divide-white/10 dark:border-violet-800/50 dark:bg-card">
               {categoryGroups.map((group) => {
                 const Icon = getCategoryIcon(group.category);
                 const minRate =
@@ -629,23 +631,23 @@ export function ExpressOrderFunnel({
                     onClick={() =>
                       handleSelectCategory(group.category, group.items)
                     }
-                    className="flex w-full cursor-pointer items-center justify-between gap-4 px-4 py-4 text-left transition-colors hover:bg-violet-50/60 sm:px-5"
+                    className="flex w-full cursor-pointer items-center justify-between gap-4 px-4 py-4 text-left transition-colors hover:bg-violet-50/60 dark:hover:bg-white/5 sm:px-5"
                   >
                     <div className="flex items-center gap-3.5">
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-violet-50 text-violet-600 ring-1 ring-violet-200/70">
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-violet-50 text-violet-600 ring-1 ring-violet-200/70 dark:bg-violet-950/60 dark:text-violet-300 dark:ring-violet-700/50">
                         <Icon className="size-5" />
                       </span>
                       <div>
-                        <p className="text-sm font-bold text-[#120d26] sm:text-base">
+                        <p className="text-sm font-bold text-[#120d26] dark:text-white sm:text-base">
                           {getCategoryLabel(group.category, isEn)}
                         </p>
-                        <p className="text-xs text-[#625b7a]">
+                        <p className="text-xs text-[#625b7a] dark:text-[#b8b0d4]">
                           {formatMoney(minRate, currency)}{" "}
                           {isEn ? "per 1,000" : "pour 1 000"}
                         </p>
                       </div>
                     </div>
-                    <ChevronRight className="size-4 shrink-0 text-[#625b7a]" />
+                    <ChevronRight className="size-4 shrink-0 text-[#625b7a] dark:text-[#b8b0d4]" />
                   </button>
                 );
               })}
@@ -656,7 +658,7 @@ export function ExpressOrderFunnel({
         {/* ÉTAPE 2b : Choix de la qualité / option */}
         {step === 2 && step2Sub === "option" && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3 rounded-[14px] border border-violet-200 bg-white px-4 py-3 shadow-xs">
+            <div className="flex items-center justify-between gap-3 rounded-[14px] border border-violet-200 bg-white px-4 py-3 shadow-xs dark:border-violet-800/50 dark:bg-card">
               <div className="flex items-center gap-3">
                 <span
                   className={`flex size-9 items-center justify-center rounded-[10px] ${
@@ -666,10 +668,10 @@ export function ExpressOrderFunnel({
                   <PlatformIcon platform={selectedPlatform} className="size-4.5" />
                 </span>
                 <div>
-                  <p className="text-sm font-bold text-[#120d26]">
+                  <p className="text-sm font-bold text-[#120d26] dark:text-white">
                     {activePlatformMeta?.label} • {categoryTitle}
                   </p>
-                  <p className="text-xs text-[#625b7a]">
+                  <p className="text-xs text-[#625b7a] dark:text-[#b8b0d4]">
                     {optionServices.length}{" "}
                     {optionServices.length > 1 ? "options" : "option"}
                   </p>
@@ -678,13 +680,13 @@ export function ExpressOrderFunnel({
               <button
                 type="button"
                 onClick={() => setStep2Sub("category")}
-                className="cursor-pointer text-xs font-bold text-violet-700 hover:underline"
+                className="cursor-pointer text-xs font-bold text-violet-700 hover:underline dark:text-violet-300"
               >
                 {isEn ? "Change" : "Changer"}
               </button>
             </div>
 
-            <h2 className="text-xl font-extrabold tracking-tight text-[#120d26] sm:text-2xl">
+            <h2 className="text-xl font-extrabold tracking-tight text-[#120d26] dark:text-white sm:text-2xl">
               {isEn ? "Choose an option" : "Choisissez une option"}
             </h2>
 
@@ -699,22 +701,22 @@ export function ExpressOrderFunnel({
                     key={svc.id}
                     type="button"
                     onClick={() => handleSelectOption(svc)}
-                    className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-[14px] border border-violet-200 bg-white px-4 py-4 text-left shadow-xs transition-all hover:border-violet-500 hover:bg-violet-50/40 sm:px-5"
+                    className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-[14px] border border-violet-200 bg-white px-4 py-4 text-left shadow-xs transition-all hover:border-violet-500 hover:bg-violet-50/40 dark:border-violet-800/50 dark:bg-card dark:hover:border-violet-500 dark:hover:bg-[#221b38] sm:px-5"
                   >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-sm font-bold text-[#120d26] sm:text-base">
+                        <p className="text-sm font-bold text-[#120d26] dark:text-white sm:text-base">
                           {formatServiceTitle(svc.name)}
                         </p>
                         {svc.refill_available && (
-                          <Badge className="rounded-full border border-emerald-200 bg-emerald-50 text-[10px] text-emerald-700">
+                          <Badge className="rounded-full border border-emerald-200 bg-emerald-50 text-[10px] text-emerald-700 dark:border-emerald-700/60 dark:bg-emerald-950/60 dark:text-emerald-300">
                             <RefreshCw className="mr-1 size-2.5" />
                             Refill
                           </Badge>
                         )}
                       </div>
-                      <p className="flex items-center gap-1.5 text-xs text-[#625b7a]">
-                        <Clock className="size-3.5 text-violet-600" />
+                      <p className="flex items-center gap-1.5 text-xs text-[#625b7a] dark:text-[#b8b0d4]">
+                        <Clock className="size-3.5 text-violet-600 dark:text-violet-400" />
                         {isEn
                           ? `Average delivery time: ${svc.average_speed || "Fast"}`
                           : `Temps moyen de réalisation : ${svc.average_speed || "Rapide"}`}
@@ -722,10 +724,10 @@ export function ExpressOrderFunnel({
                     </div>
 
                     <div className="shrink-0 text-right">
-                      <p className="text-base font-extrabold text-[#120d26]">
+                      <p className="text-base font-extrabold text-[#120d26] dark:text-white">
                         {formatMoney(svcRate, currency)}
                       </p>
-                      <p className="text-[11px] text-[#625b7a]">
+                      <p className="text-[11px] text-[#625b7a] dark:text-[#b8b0d4]">
                         {isEn ? "per 1,000" : "pour 1 000"}
                       </p>
                     </div>
@@ -738,8 +740,8 @@ export function ExpressOrderFunnel({
 
         {/* ÉTAPE 3 : Quantité, Lien & Vérification du solde */}
         {step === 3 && selectedService && (
-          <div className="space-y-4 rounded-[14px] border border-violet-200 bg-white p-4 shadow-xs sm:p-5">
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-violet-200 bg-[#faf8ff] px-4 py-3">
+          <div className="space-y-4 rounded-[14px] border border-violet-200 bg-white p-4 shadow-xs dark:border-violet-800/50 dark:bg-card sm:p-5">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-violet-200 bg-[#faf8ff] px-4 py-3 dark:border-violet-800/50 dark:bg-background">
               <div className="flex items-center gap-3">
                 <span
                   className={`flex size-9 items-center justify-center rounded-[10px] ${
@@ -749,10 +751,10 @@ export function ExpressOrderFunnel({
                   <PlatformIcon platform={selectedPlatform} className="size-4.5" />
                 </span>
                 <div>
-                  <p className="text-sm font-bold text-[#120d26]">
+                  <p className="text-sm font-bold text-[#120d26] dark:text-white">
                     {activePlatformMeta?.label} • {categoryTitle}
                   </p>
-                  <p className="text-xs text-[#625b7a]">
+                  <p className="text-xs text-[#625b7a] dark:text-[#b8b0d4]">
                     {formatServiceTitle(selectedService.name)} •{" "}
                     {selectedService.average_speed || "Rapide"}
                   </p>
@@ -764,7 +766,7 @@ export function ExpressOrderFunnel({
                   setStep(2);
                   setStep2Sub("option");
                 }}
-                className="cursor-pointer text-xs font-bold text-violet-700 hover:underline"
+                className="cursor-pointer text-xs font-bold text-violet-700 hover:underline dark:text-violet-300"
               >
                 {isEn ? "Change" : "Changer"}
               </button>
@@ -772,7 +774,7 @@ export function ExpressOrderFunnel({
 
             {/* Choix de la quantité */}
             <div className="space-y-3">
-              <h2 className="text-lg font-extrabold text-[#120d26]">
+              <h2 className="text-lg font-extrabold text-[#120d26] dark:text-white">
                 {isEn ? "How many?" : "Combien ?"}
               </h2>
 
@@ -794,16 +796,18 @@ export function ExpressOrderFunnel({
                       }}
                       className={`cursor-pointer rounded-xl border px-3 py-3 text-center transition-all ${
                         active
-                          ? "border-violet-600 bg-violet-50 shadow-[0_0_0_1px_rgba(124,58,237,0.2)]"
-                          : "border-violet-200 bg-white hover:border-violet-400"
+                          ? "border-violet-600 bg-violet-50 shadow-[0_0_0_1px_rgba(124,58,237,0.2)] dark:border-violet-500 dark:bg-violet-950/60"
+                          : "border-violet-200 bg-white hover:border-violet-400 dark:border-violet-800/50 dark:bg-background dark:hover:border-violet-500"
                       }`}
                     >
-                      <p className="text-base font-extrabold text-[#120d26]">
+                      <p className="text-base font-extrabold text-[#120d26] dark:text-white">
                         {preset.toLocaleString("fr-FR")}
                       </p>
                       <p
                         className={`text-xs font-semibold ${
-                          active ? "text-violet-700" : "text-[#625b7a]"
+                          active
+                            ? "text-violet-700 dark:text-violet-300"
+                            : "text-[#625b7a] dark:text-[#b8b0d4]"
                         }`}
                       >
                         {formatMoney(presetPrice, currency)}
@@ -815,12 +819,15 @@ export function ExpressOrderFunnel({
 
               <div className="space-y-1.5 pt-1">
                 <div className="flex items-center justify-between text-xs">
-                  <Label htmlFor="wizard-qty" className="font-semibold text-[#120d26]">
+                  <Label
+                    htmlFor="wizard-qty"
+                    className="font-semibold text-[#120d26] dark:text-white"
+                  >
                     {isEn
                       ? "Or enter your own quantity:"
                       : "Ou écrivez votre propre quantité :"}
                   </Label>
-                  <span className="text-[#625b7a]">
+                  <span className="text-[#625b7a] dark:text-[#b8b0d4]">
                     {minQ.toLocaleString("fr-FR")} – {maxQ.toLocaleString("fr-FR")}
                   </span>
                 </div>
@@ -830,7 +837,7 @@ export function ExpressOrderFunnel({
                     onClick={() =>
                       setQuantity((q) => Math.max(minQ, q - (minQ >= 100 ? 100 : 50)))
                     }
-                    className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-violet-200 bg-white text-[#120d26] hover:border-violet-400 hover:bg-violet-50"
+                    className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-violet-200 bg-white text-[#120d26] hover:border-violet-400 hover:bg-violet-50 dark:border-violet-800/50 dark:bg-background dark:text-white dark:hover:bg-[#221b38]"
                     aria-label="Diminuer la quantité"
                   >
                     <Minus className="size-4" />
@@ -853,7 +860,7 @@ export function ExpressOrderFunnel({
                     onClick={() =>
                       setQuantity((q) => Math.min(maxQ, q + (minQ >= 100 ? 100 : 50)))
                     }
-                    className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-violet-200 bg-white text-[#120d26] hover:border-violet-400 hover:bg-violet-50"
+                    className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-violet-200 bg-white text-[#120d26] hover:border-violet-400 hover:bg-violet-50 dark:border-violet-800/50 dark:bg-background dark:text-white dark:hover:bg-[#221b38]"
                     aria-label="Augmenter la quantité"
                   >
                     <Plus className="size-4" />
@@ -867,7 +874,7 @@ export function ExpressOrderFunnel({
               <div className="flex items-center justify-between">
                 <Label
                   htmlFor="wizard-link"
-                  className="text-xs font-bold text-[#120d26]"
+                  className="text-xs font-bold text-[#120d26] dark:text-white"
                 >
                   {isEn
                     ? "Profile or post link"
@@ -918,8 +925,8 @@ export function ExpressOrderFunnel({
                   {isEn ? "Paste" : "Coller"}
                 </Button>
               </div>
-              <p className="flex items-center gap-1.5 text-[11px] text-[#625b7a]">
-                <Info className="size-3.5 shrink-0 text-violet-600" />
+              <p className="flex items-center gap-1.5 text-[11px] text-[#625b7a] dark:text-[#b8b0d4]">
+                <Info className="size-3.5 shrink-0 text-violet-600 dark:text-violet-400" />
                 {isEn
                   ? "Profile or post must be PUBLIC."
                   : "Votre profil ou publication doit être en mode PUBLIC."}
@@ -928,12 +935,12 @@ export function ExpressOrderFunnel({
 
             {/* Vérification solde avant étape 4 */}
             {authed && !hasEnoughBalance && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200">
                 <div>
                   <p className="font-bold">
                     Solde insuffisant pour passer à l&apos;étape 4
                   </p>
-                  <p className="mt-0.5 text-amber-800">
+                  <p className="mt-0.5 text-amber-800 dark:text-amber-300">
                     Solde actuel :{" "}
                     <strong>{formatMoney(currentWalletBalance, currency)}</strong>{" "}
                     • Manque :{" "}
@@ -959,12 +966,12 @@ export function ExpressOrderFunnel({
             )}
 
             {/* Barre de pied d'étape style capture 4 */}
-            <div className="flex items-center justify-between gap-4 rounded-2xl border border-violet-200 bg-[#faf8ff] px-4 py-3.5">
+            <div className="flex items-center justify-between gap-4 rounded-2xl border border-violet-200 bg-[#faf8ff] px-4 py-3.5 dark:border-violet-800/50 dark:bg-background">
               <div>
-                <p className="text-xs font-medium text-[#625b7a]">
+                <p className="text-xs font-medium text-[#625b7a] dark:text-[#b8b0d4]">
                   {quantity.toLocaleString("fr-FR")} • {categoryTitle}
                 </p>
-                <p className="text-xl font-extrabold text-[#120d26]">
+                <p className="text-xl font-extrabold text-[#120d26] dark:text-white">
                   {formatMoney(estimatedPrice, currency)}
                 </p>
               </div>
@@ -983,41 +990,41 @@ export function ExpressOrderFunnel({
 
         {/* ÉTAPE 4 : Confirmation & Commande terminée */}
         {step === 4 && selectedService && (
-          <div className="space-y-5 rounded-[14px] border border-violet-200 bg-white p-4 shadow-xs sm:p-6">
+          <div className="space-y-5 rounded-[14px] border border-violet-200 bg-white p-4 shadow-xs dark:border-violet-800/50 dark:bg-card sm:p-6">
             {completedOrderId ? (
               <div className="flex flex-col items-center space-y-4 py-4 text-center">
-                <span className="flex size-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                <span className="flex size-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
                   <CheckCircle2 className="size-8" />
                 </span>
                 <div className="space-y-1">
-                  <h2 className="text-2xl font-extrabold text-[#120d26]">
+                  <h2 className="text-2xl font-extrabold text-[#120d26] dark:text-white">
                     Commande terminée !
                   </h2>
-                  <p className="text-sm text-[#5b5478]">
+                  <p className="text-sm text-[#5b5478] dark:text-[#b8b0d4]">
                     Référence{" "}
-                    <span className="font-mono font-semibold text-violet-700">
+                    <span className="font-mono font-semibold text-violet-700 dark:text-violet-300">
                       #{completedOrderId.slice(0, 8)}
                     </span>{" "}
                     • Livraison en cours de traitement automatique.
                   </p>
                 </div>
 
-                <div className="w-full max-w-md space-y-2 rounded-2xl border border-violet-200 bg-[#faf8ff] p-4 text-left text-xs">
+                <div className="w-full max-w-md space-y-2 rounded-2xl border border-violet-200 bg-[#faf8ff] p-4 text-left text-xs dark:border-violet-800/50 dark:bg-background">
                   <div className="flex justify-between">
-                    <span className="text-[#625b7a]">Service</span>
-                    <span className="font-semibold text-[#120d26]">
+                    <span className="text-[#625b7a] dark:text-[#b8b0d4]">Service</span>
+                    <span className="font-semibold text-[#120d26] dark:text-white">
                       {formatServiceTitle(selectedService.name)}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#625b7a]">Quantité</span>
-                    <span className="font-semibold text-[#120d26]">
+                    <span className="text-[#625b7a] dark:text-[#b8b0d4]">Quantité</span>
+                    <span className="font-semibold text-[#120d26] dark:text-white">
                       {quantity.toLocaleString("fr-FR")}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#625b7a]">Montant débité</span>
-                    <span className="font-bold text-violet-700">
+                    <span className="text-[#625b7a] dark:text-[#b8b0d4]">Montant débité</span>
+                    <span className="font-bold text-violet-700 dark:text-violet-300">
                       {formatMoney(estimatedPrice, currency)}
                     </span>
                   </div>
@@ -1043,49 +1050,49 @@ export function ExpressOrderFunnel({
             ) : (
               <>
                 <div className="space-y-1">
-                  <h2 className="text-2xl font-extrabold tracking-tight text-[#120d26]">
+                  <h2 className="text-2xl font-extrabold tracking-tight text-[#120d26] dark:text-white">
                     Confirmez votre commande
                   </h2>
-                  <p className="text-sm text-[#5b5478]">
+                  <p className="text-sm text-[#5b5478] dark:text-[#b8b0d4]">
                     Vérifiez les détails ci-dessous avant de lancer la livraison.
                   </p>
                 </div>
 
-                <div className="divide-y divide-violet-100 rounded-2xl border border-violet-200 bg-[#faf8ff] text-sm">
+                <div className="divide-y divide-violet-100 rounded-2xl border border-violet-200 bg-[#faf8ff] text-sm dark:divide-white/10 dark:border-violet-800/50 dark:bg-background">
                   <div className="flex items-center justify-between px-4 py-3">
-                    <span className="text-[#625b7a]">Plateforme</span>
-                    <span className="inline-flex items-center gap-1.5 font-bold text-[#120d26]">
+                    <span className="text-[#625b7a] dark:text-[#b8b0d4]">Plateforme</span>
+                    <span className="inline-flex items-center gap-1.5 font-bold text-[#120d26] dark:text-white">
                       <PlatformIcon platform={selectedPlatform} className="size-4" />
                       {activePlatformMeta?.label}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-4 px-4 py-3">
-                    <span className="text-[#625b7a]">Service</span>
-                    <span className="text-right font-semibold text-[#120d26]">
+                    <span className="text-[#625b7a] dark:text-[#b8b0d4]">Service</span>
+                    <span className="text-right font-semibold text-[#120d26] dark:text-white">
                       {formatServiceTitle(selectedService.name)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-4 px-4 py-3">
-                    <span className="shrink-0 text-[#625b7a]">Lien</span>
-                    <span className="truncate font-mono text-xs text-[#120d26]">
+                    <span className="shrink-0 text-[#625b7a] dark:text-[#b8b0d4]">Lien</span>
+                    <span className="truncate font-mono text-xs text-[#120d26] dark:text-white">
                       {targetUrl}
                     </span>
                   </div>
                   <div className="flex items-center justify-between px-4 py-3">
-                    <span className="text-[#625b7a]">Quantité</span>
-                    <span className="font-bold text-[#120d26]">
+                    <span className="text-[#625b7a] dark:text-[#b8b0d4]">Quantité</span>
+                    <span className="font-bold text-[#120d26] dark:text-white">
                       {quantity.toLocaleString("fr-FR")}
                     </span>
                   </div>
                   <div className="flex items-center justify-between px-4 py-3">
-                    <span className="text-[#625b7a]">Solde disponible</span>
-                    <span className="font-semibold text-emerald-700">
+                    <span className="text-[#625b7a] dark:text-[#b8b0d4]">Solde disponible</span>
+                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                       {formatMoney(currentWalletBalance, currency)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between px-4 py-3.5">
-                    <span className="font-bold text-[#120d26]">Total à débiter</span>
-                    <span className="text-lg font-extrabold text-violet-700">
+                    <span className="font-bold text-[#120d26] dark:text-white">Total à débiter</span>
+                    <span className="text-lg font-extrabold text-violet-700 dark:text-violet-300">
                       {formatMoney(estimatedPrice, currency)}
                     </span>
                   </div>
@@ -1123,8 +1130,8 @@ export function ExpressOrderFunnel({
                   </Button>
                 </div>
 
-                <p className="flex items-center justify-center gap-1.5 text-[11px] text-[#625b7a]">
-                  <ShieldCheck className="size-3.5 text-emerald-600" />
+                <p className="flex items-center justify-center gap-1.5 text-[11px] text-[#625b7a] dark:text-[#b8b0d4]">
+                  <ShieldCheck className="size-3.5 text-emerald-600 dark:text-emerald-400" />
                   Remboursement automatique sur votre solde en cas d&apos;annulation
                 </p>
               </>

@@ -274,9 +274,9 @@ export function RechargeModal({
         </div>
       ) : pendingRef ? (
         <div className="space-y-4">
-          <div className="rounded-xl border border-violet-200 bg-violet-50/70 p-4 text-sm">
-            <p className="flex items-center gap-2 font-semibold text-violet-800">
-              <Smartphone className="size-4 animate-pulse text-violet-600" />
+          <div className="rounded-xl border border-violet-200 bg-violet-50/70 p-4 text-sm dark:border-violet-800/50 dark:bg-violet-950/40">
+            <p className="flex items-center gap-2 font-semibold text-violet-800 dark:text-violet-200">
+              <Smartphone className="size-4 animate-pulse text-violet-600 dark:text-violet-300" />
               Validez le paiement sur votre téléphone
             </p>
             <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
@@ -359,8 +359,8 @@ export function RechargeModal({
                   onClick={() => setAmount(preset)}
                   className={`rounded-full border py-2 text-xs font-semibold transition-colors ${
                     amount === preset
-                      ? "border-violet-600 bg-violet-50 text-violet-800 shadow-[0_0_0_1px_rgba(124,58,237,0.2)]"
-                      : "border-violet-200 bg-white text-[#4b4466] hover:border-violet-400 hover:bg-violet-50/50"
+                      ? "border-violet-600 bg-violet-50 text-violet-800 shadow-[0_0_0_1px_rgba(124,58,237,0.2)] dark:border-violet-500 dark:bg-violet-950/70 dark:text-violet-200"
+                      : "border-violet-200 bg-white text-[#4b4466] hover:border-violet-400 hover:bg-violet-50/50 dark:border-violet-800/60 dark:bg-background dark:text-[#d8d1f0] dark:hover:bg-[#221b38]"
                   }`}
                 >
                   {formatMoney(preset, currency)}
@@ -387,8 +387,8 @@ export function RechargeModal({
                   onClick={() => setPaymentMethod(method.id)}
                   className={`flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
                     paymentMethod === method.id
-                      ? "border-violet-600 bg-violet-50 text-violet-800 shadow-[0_0_0_1px_rgba(124,58,237,0.2)]"
-                      : "border-violet-200 bg-white text-[#4b4466] hover:border-violet-400 hover:bg-violet-50/50"
+                      ? "border-violet-600 bg-violet-50 text-violet-800 shadow-[0_0_0_1px_rgba(124,58,237,0.2)] dark:border-violet-500 dark:bg-violet-950/70 dark:text-violet-200"
+                      : "border-violet-200 bg-white text-[#4b4466] hover:border-violet-400 hover:bg-violet-50/50 dark:border-violet-800/60 dark:bg-background dark:text-[#d8d1f0] dark:hover:bg-[#221b38]"
                   }`}
                 >
                   <CreditCard className="size-3.5" />

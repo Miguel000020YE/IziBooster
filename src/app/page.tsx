@@ -69,26 +69,26 @@ async function HomeMain({
       {/* Page d'accueil visible uniquement pour les visiteurs non connectés */}
       {!isAuthenticated && (
         <section className="space-y-4 text-center">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-3.5 py-1 text-xs font-semibold text-violet-700">
-            <Sparkles className="size-3.5 text-violet-600" />
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-3.5 py-1 text-xs font-semibold text-violet-700 dark:border-violet-800/60 dark:bg-violet-950/60 dark:text-violet-200">
+            <Sparkles className="size-3.5 text-violet-600 dark:text-violet-300" />
             Boost réseaux sociaux • Paiement Mobile Money
           </div>
 
-          <h1 className="mx-auto max-w-2xl text-3xl font-extrabold tracking-tight text-[#120d26] sm:text-4xl">
-            Commandez vos <span className="text-violet-600">abonnés, likes &amp; vues</span> en 30 secondes
+          <h1 className="mx-auto max-w-2xl text-3xl font-extrabold tracking-tight text-[#120d26] dark:text-white sm:text-4xl">
+            Commandez vos <span className="text-violet-600 dark:text-violet-400">abonnés, likes &amp; vues</span> en 30 secondes
           </h1>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-[#4b4466]">
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-[#4b4466] dark:text-[#c7bfe3]">
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="size-4 text-emerald-600" />
+              <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
               Sans mot de passe
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="size-4 text-emerald-600" />
+              <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
               Démarrage dès 2 min
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="size-4 text-violet-600" />
+              <ShieldCheck className="size-4 text-violet-600 dark:text-violet-400" />
               Remboursement auto si annulée
             </span>
           </div>

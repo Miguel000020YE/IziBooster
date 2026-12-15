@@ -66,7 +66,7 @@ export function ServicesCatalogClient({
             className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${
               platformFilter === "all"
                 ? "border-violet-600 bg-violet-600 text-white shadow-xs"
-                : "border-violet-200 bg-white text-[#4b4466] hover:border-violet-400 hover:bg-violet-50 hover:text-violet-800"
+                : "border-violet-200 bg-white text-[#4b4466] hover:border-violet-400 hover:bg-violet-50 hover:text-violet-800 dark:border-violet-800/60 dark:bg-card dark:text-[#d8d1f0] dark:hover:bg-[#221b38]"
             }`}
           >
             {isEn ? "All platforms" : "Toutes"} ({services.length})
@@ -82,7 +82,7 @@ export function ServicesCatalogClient({
                 className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${
                   active
                     ? "border-violet-600 bg-violet-600 text-white shadow-xs"
-                    : "border-violet-200 bg-white text-[#4b4466] hover:border-violet-400 hover:bg-violet-50 hover:text-violet-800"
+                    : "border-violet-200 bg-white text-[#4b4466] hover:border-violet-400 hover:bg-violet-50 hover:text-violet-800 dark:border-violet-800/60 dark:bg-card dark:text-[#d8d1f0] dark:hover:bg-[#221b38]"
                 }`}
               >
                 <PlatformIcon platform={p.id} className="size-3.5" />

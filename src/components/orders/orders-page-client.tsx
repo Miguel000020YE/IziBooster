@@ -51,27 +51,27 @@ const ORDER_STATUS_STYLE: Record<
 > = {
   pending: {
     label: "En attente",
-    className: "bg-amber-500/15 text-amber-700",
+    className: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
   },
   processing: {
     label: "En traitement",
-    className: "bg-sky-500/15 text-sky-700",
+    className: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
   },
   in_progress: {
     label: "En cours",
-    className: "bg-indigo-500/15 text-indigo-700",
+    className: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300",
   },
   completed: {
     label: "Terminée",
-    className: "bg-emerald-500/15 text-emerald-700",
+    className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
   },
   partial: {
     label: "Partielle",
-    className: "bg-orange-500/15 text-orange-700",
+    className: "bg-orange-500/15 text-orange-700 dark:text-orange-300",
   },
   canceled: {
     label: "Annulée",
-    className: "bg-destructive/15 text-destructive",
+    className: "bg-destructive/15 text-destructive dark:text-red-400",
   },
 };
 
@@ -169,7 +169,7 @@ export function OrdersPageClient({ initialOrders }: OrdersPageClientProps) {
     <div className="space-y-4">
       {/* En-tête : titre + bouton actualiser */}
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-extrabold tracking-tight text-[#120d26] sm:text-3xl">
+        <h1 className="text-2xl font-extrabold tracking-tight text-[#120d26] dark:text-white sm:text-3xl">
           Mes commandes
         </h1>
         <button
@@ -178,11 +178,11 @@ export function OrdersPageClient({ initialOrders }: OrdersPageClientProps) {
           disabled={refreshing}
           aria-label="Actualiser les commandes"
           title="Actualiser"
-          className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-violet-200 bg-white text-[#120d26] shadow-xs transition-colors hover:border-violet-400 hover:bg-violet-50 disabled:opacity-60"
+          className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-violet-200 bg-white text-[#120d26] shadow-xs transition-colors hover:border-violet-400 hover:bg-violet-50 disabled:opacity-60 dark:border-violet-800/60 dark:bg-card dark:text-white dark:hover:bg-[#221b38]"
         >
           <RefreshCw
             className={`size-4.5 ${
-              refreshing ? "animate-spin text-violet-600" : ""
+              refreshing ? "animate-spin text-violet-600 dark:text-violet-400" : ""
             }`}
           />
         </button>
@@ -191,18 +191,18 @@ export function OrdersPageClient({ initialOrders }: OrdersPageClientProps) {
       {/* Barre de recherche */}
       <form onSubmit={handleSearchSubmit} className="flex items-center gap-2.5">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#625b7a]" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#625b7a] dark:text-[#a59dc2]" />
           <Input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Numéro de commande ou lien..."
-            className="h-11 rounded-xl border-violet-200 bg-white pl-10 text-sm text-[#120d26] placeholder:text-[#8c85a3]"
+            className="h-11 rounded-xl border-violet-200 bg-white pl-10 text-sm text-[#120d26] placeholder:text-[#8c85a3] dark:border-violet-800/60 dark:bg-card dark:text-white dark:placeholder:text-[#a59dc2]"
           />
         </div>
         <button
           type="submit"
-          className="h-11 shrink-0 cursor-pointer rounded-xl bg-[#625b7a] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#4b4466]"
+          className="h-11 shrink-0 cursor-pointer rounded-xl bg-[#625b7a] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#4b4466] dark:bg-violet-600 dark:hover:bg-violet-500"
         >
           Rechercher
         </button>
@@ -225,8 +225,8 @@ export function OrdersPageClient({ initialOrders }: OrdersPageClientProps) {
               onClick={() => setStatusFilter(tab.id)}
               className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
                 active
-                  ? "bg-[#120d26] text-white"
-                  : "border border-violet-200 bg-white text-[#120d26] hover:border-violet-400 hover:bg-violet-50/50"
+                  ? "bg-[#120d26] text-white dark:bg-violet-600 dark:text-white"
+                  : "border border-violet-200 bg-white text-[#120d26] hover:border-violet-400 hover:bg-violet-50/50 dark:border-violet-800/60 dark:bg-card dark:text-white dark:hover:bg-[#221b38]"
               }`}
             >
               {tab.label}
@@ -236,7 +236,7 @@ export function OrdersPageClient({ initialOrders }: OrdersPageClientProps) {
       </div>
 
       {feedback && (
-        <div className="rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-2.5 text-xs text-violet-900">
+        <div className="rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-2.5 text-xs text-violet-900 dark:border-violet-800/60 dark:bg-violet-950/60 dark:text-violet-100">
           {feedback}
         </div>
       )}
@@ -244,13 +244,13 @@ export function OrdersPageClient({ initialOrders }: OrdersPageClientProps) {
       {/* Liste des commandes ou état vide */}
       {filteredOrders.length === 0 ? (
         <div className="flex flex-col items-center justify-center px-4 py-16 text-center">
-          <List className="size-7 text-[#625b7a]" strokeWidth={1.8} />
-          <p className="mt-4 text-base font-bold text-[#120d26]">
+          <List className="size-7 text-[#625b7a] dark:text-[#b8b0d4]" strokeWidth={1.8} />
+          <p className="mt-4 text-base font-bold text-[#120d26] dark:text-white">
             {orders.length === 0
               ? "Pas encore de commande"
               : "Aucune commande trouvée"}
           </p>
-          <p className="mt-1.5 max-w-xs text-sm text-[#625b7a]">
+          <p className="mt-1.5 max-w-xs text-sm text-[#625b7a] dark:text-[#b8b0d4]">
             {orders.length === 0
               ? "Vos commandes s'afficheront ici, avec leur progression."
               : "Aucune commande ne correspond à ce filtre ou à cette recherche."}
@@ -262,7 +262,7 @@ export function OrdersPageClient({ initialOrders }: OrdersPageClientProps) {
                 setStatusFilter("all");
                 setQuery("");
               }}
-              className="mt-5 inline-flex cursor-pointer items-center justify-center rounded-xl border border-violet-200 bg-white px-5 py-2.5 text-sm font-semibold text-[#120d26] transition-colors hover:border-violet-400 hover:bg-violet-50"
+              className="mt-5 inline-flex cursor-pointer items-center justify-center rounded-xl border border-violet-200 bg-white px-5 py-2.5 text-sm font-semibold text-[#120d26] transition-colors hover:border-violet-400 hover:bg-violet-50 dark:border-violet-800/60 dark:bg-card dark:text-white dark:hover:bg-[#221b38]"
             >
               Voir tout
             </button>
@@ -309,7 +309,7 @@ export function OrdersPageClient({ initialOrders }: OrdersPageClientProps) {
                         {formatRelativeDate(order.created_at)}
                       </span>
                     </div>
-                    <p className="font-semibold text-[#120d26]">
+                    <p className="font-semibold text-[#120d26] dark:text-white">
                       {order.services?.name
                         ? formatServiceTitle(order.services.name)
                         : "Service"}
@@ -330,7 +330,7 @@ export function OrdersPageClient({ initialOrders }: OrdersPageClientProps) {
                   </div>
 
                   <div className="flex flex-row items-center justify-between gap-3 sm:flex-col sm:items-end">
-                    <span className="text-base font-bold text-[#120d26]">
+                    <span className="text-base font-bold text-[#120d26] dark:text-white">
                       {formatMoney(
                         Number(order.amount_charged),
                         order.currency === "USD" ? "USD" : "XOF"
@@ -343,7 +343,7 @@ export function OrdersPageClient({ initialOrders }: OrdersPageClientProps) {
                             ? `/?platform=${order.services.platform}&service=${order.service_id}#commander`
                             : "/#commander"
                         }
-                        className="inline-flex h-8 items-center gap-1 rounded-full border border-violet-200 bg-white px-3 text-xs font-semibold text-violet-700 transition-colors hover:border-violet-400 hover:bg-violet-50"
+                        className="inline-flex h-8 items-center gap-1 rounded-full border border-violet-200 bg-white px-3 text-xs font-semibold text-violet-700 transition-colors hover:border-violet-400 hover:bg-violet-50 dark:border-violet-700/60 dark:bg-[#221b38] dark:text-violet-200 dark:hover:bg-[#2d2447]"
                       >
                         <Plus className="size-3.5" />
                         Recommander

@@ -32,11 +32,11 @@ export function FaqAccordion() {
   return (
     <section className="space-y-4">
       <div>
-        <p className="text-xs font-bold uppercase tracking-widest text-violet-600">
+        <p className="text-xs font-bold uppercase tracking-widest text-violet-600 dark:text-violet-400">
           QUESTIONS FRÉQUENTES
         </p>
-        <h2 className="mt-1 flex items-center gap-2 text-2xl font-extrabold tracking-tight text-[#120d26]">
-          <HelpCircle className="size-5 text-violet-600" />
+        <h2 className="mt-1 flex items-center gap-2 text-2xl font-extrabold tracking-tight text-[#120d26] dark:text-white">
+          <HelpCircle className="size-5 text-violet-600 dark:text-violet-400" />
           Tout savoir avant de commander
         </h2>
       </div>
@@ -47,27 +47,27 @@ export function FaqAccordion() {
           return (
             <div
               key={item.q}
-              className={`rounded-2xl border bg-white transition-all ${
+              className={`rounded-2xl border bg-white transition-all dark:bg-card ${
                 isOpen
-                  ? "border-violet-400 shadow-sm shadow-violet-500/10"
-                  : "border-violet-200/80 hover:border-violet-300"
+                  ? "border-violet-400 shadow-sm shadow-violet-500/10 dark:border-violet-500/70"
+                  : "border-violet-200/80 hover:border-violet-300 dark:border-violet-800/50"
               }`}
             >
               <button
                 type="button"
                 onClick={() => setOpenIndex(isOpen ? null : idx)}
-                className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-left text-sm font-semibold text-[#120d26]"
+                className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-left text-sm font-semibold text-[#120d26] dark:text-white"
                 aria-expanded={isOpen}
               >
                 <span>{item.q}</span>
                 <ChevronDown
-                  className={`size-4 shrink-0 text-violet-600 transition-transform duration-200 ${
+                  className={`size-4 shrink-0 text-violet-600 transition-transform duration-200 dark:text-violet-400 ${
                     isOpen ? "rotate-180" : ""
                   }`}
                 />
               </button>
               {isOpen && (
-                <div className="border-t border-violet-100 px-4 py-3 text-sm leading-relaxed text-[#5b5478]">
+                <div className="border-t border-violet-100 px-4 py-3 text-sm leading-relaxed text-[#5b5478] dark:border-white/10 dark:text-[#c7bfe3]">
                   {item.a}
                 </div>
               )}
