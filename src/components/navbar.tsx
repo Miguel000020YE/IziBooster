@@ -24,6 +24,7 @@ import { formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 
 interface NavbarProps {
+  isAuthenticated?: boolean;
   userEmail?: string | null;
   balanceXof?: number;
   balanceUsd?: number;
@@ -31,6 +32,7 @@ interface NavbarProps {
 }
 
 export function Navbar({
+  isAuthenticated = false,
   userEmail,
   balanceXof = 0,
   balanceUsd = 0,
@@ -231,8 +233,10 @@ export function Navbar({
         </div>
       </header>
 
-      {/* Barre de navigation fixe en bas sur mobile */}
-      <MobileBottomNav onNavigate={() => setMobileOpen(false)} />
+      {/* Barre de navigation fixe en bas sur mobile (réservée aux utilisateurs connectés) */}
+      {(isAuthenticated || Boolean(userEmail)) && (
+        <MobileBottomNav onNavigate={() => setMobileOpen(false)} />
+      )}
 
       {/* Fond flouté bloquant le reste du site tant que le menu mobile est ouvert */}
       {mobileOpen && (

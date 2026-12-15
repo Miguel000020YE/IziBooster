@@ -23,6 +23,7 @@ export function MobileBottomNav({ onNavigate }: MobileBottomNavProps) {
 
   return (
     <nav
+      data-mobile-bottom-nav
       aria-label="Navigation mobile"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-violet-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_-8px_rgba(124,58,237,0.12)] backdrop-blur-xl lg:hidden dark:border-violet-900/50 dark:bg-[#161126]/95"
     >

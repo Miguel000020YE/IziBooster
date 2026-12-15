@@ -53,7 +53,7 @@ export default function RootLayout({
       lang="fr"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-background pb-16 text-foreground selection:bg-violet-200 selection:text-violet-950 lg:pb-0">
+      <body className="min-h-full flex flex-col bg-background text-foreground selection:bg-violet-200 selection:text-violet-950 has-[[data-mobile-bottom-nav]]:pb-16 lg:has-[[data-mobile-bottom-nav]]:pb-0">
         <AppPreferencesProvider>
           <PwaRegister />
           {children}

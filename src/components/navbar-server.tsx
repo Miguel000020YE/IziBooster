@@ -6,6 +6,7 @@ export async function NavbarServer() {
 
   return (
     <Navbar
+      isAuthenticated={Boolean(session.user)}
       userEmail={session.user?.email ?? null}
       balanceXof={Number(session.profile?.balance_xof ?? 0)}
       balanceUsd={Number(session.profile?.balance_usd ?? 0)}
