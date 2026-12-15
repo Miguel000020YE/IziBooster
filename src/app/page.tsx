@@ -65,7 +65,7 @@ async function HomeMain({
   return (
     <main
       className={`mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 sm:px-6 ${
-        isAuthenticated ? "gap-4 py-4 sm:py-6" : "gap-10 py-6 sm:py-8"
+        isAuthenticated ? "gap-3 py-3 sm:py-5" : "gap-6 py-4 sm:py-7"
       }`}
     >
       {/* Page d'accueil visible uniquement pour les visiteurs non connectés */}

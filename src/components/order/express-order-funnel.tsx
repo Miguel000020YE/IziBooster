@@ -29,7 +29,6 @@ import { PlatformIcon } from "@/components/icons/platform-icon";
 import { useAppPreferences } from "@/components/providers/app-preferences";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RechargeModal } from "@/components/wallet/recharge-modal";
@@ -489,12 +488,9 @@ export function ExpressOrderFunnel({
   );
 
   return (
-    <Card
-      id="commander"
-      className="relative border-violet-200/90 bg-white shadow-[0_18px_45px_-20px_rgba(124,58,237,0.18)]"
-    >
-      {/* Barre supérieure : retour + Étape X sur 4 + 4 barres de progression + Solde */}
-      <div className="border-b border-violet-100 px-5 pt-5 pb-4 sm:px-6">
+    <div id="commander" className="space-y-4 sm:space-y-5">
+      {/* Barre supérieure libre : retour + Étape X sur 4 + 4 segments de progression + Solde */}
+      <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             {showBackArrow && (
@@ -516,7 +512,7 @@ export function ExpressOrderFunnel({
             <button
               type="button"
               onClick={() => setRechargeModalOpen(true)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-800 transition-colors hover:bg-violet-100"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-violet-200 bg-white px-3 py-1 text-xs font-semibold text-violet-800 shadow-xs transition-colors hover:bg-violet-50"
             >
               <Wallet className="size-3.5 text-violet-600" />
               <span>{formatMoney(currentWalletBalance, currency)}</span>
@@ -528,30 +524,30 @@ export function ExpressOrderFunnel({
           )}
         </div>
 
-        {/* 4 segments de progression style captures */}
-        <div className="mt-3 grid grid-cols-4 gap-2">
+        {/* 4 segments de progression */}
+        <div className="grid grid-cols-4 gap-2">
           {[1, 2, 3, 4].map((idx) => (
             <div
               key={idx}
               className={`h-1.5 rounded-full transition-colors duration-200 ${
-                idx <= step ? "bg-violet-600" : "bg-violet-100"
+                idx <= step ? "bg-violet-600" : "bg-violet-200/70"
               }`}
             />
           ))}
         </div>
       </div>
 
-      <CardContent className="p-5 sm:p-6">
-        {/* ÉTAPE 1 : Choix du réseau social */}
+      <div>
+        {/* ÉTAPE 1 : Choix du réseau social (cartes libres sur le fond) */}
         {step === 1 && (
-          <div className="space-y-5">
-            <h2 className="text-2xl font-extrabold tracking-tight text-[#120d26]">
+          <div className="space-y-3.5 sm:space-y-4">
+            <h2 className="text-[22px] font-extrabold leading-tight tracking-tight text-[#120d26] sm:text-2xl">
               {isEn
                 ? "What do you want to grow?"
                 : "Que voulez-vous faire grandir ?"}
             </h2>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="grid grid-cols-3 gap-2.5 sm:gap-3 lg:grid-cols-6">
               {SMM_PLATFORMS.map((platform) => {
                 const count = services.filter(
                   (s) => s.platform === platform.id
@@ -563,16 +559,16 @@ export function ExpressOrderFunnel({
                     key={platform.id}
                     type="button"
                     onClick={() => handleSelectPlatform(platform.id)}
-                    className="group flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-violet-200/80 bg-white px-4 py-6 text-center transition-all hover:-translate-y-0.5 hover:border-violet-500 hover:bg-violet-50/40 hover:shadow-md hover:shadow-violet-500/10"
+                    className="group flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[14px] border border-violet-200/80 bg-white px-2 py-3.5 text-center shadow-[0_2px_10px_-4px_rgba(124,58,237,0.12)] transition-all hover:-translate-y-0.5 hover:border-violet-500 hover:bg-violet-50/40 hover:shadow-md hover:shadow-violet-500/10 sm:px-3 sm:py-4"
                   >
                     <span
-                      className={`flex size-12 items-center justify-center rounded-2xl shadow-sm transition-transform duration-150 group-hover:scale-105 ${
+                      className={`flex size-10 items-center justify-center rounded-[11px] shadow-xs transition-transform duration-150 group-hover:scale-105 sm:size-11 sm:rounded-[12px] ${
                         PLATFORM_TILE_STYLE[platform.id]
                       }`}
                     >
-                      <PlatformIcon platform={platform.id} className="size-6" />
+                      <PlatformIcon platform={platform.id} className="size-5" />
                     </span>
-                    <span className="text-sm font-bold text-[#120d26]">
+                    <span className="text-xs font-bold text-[#120d26] sm:text-sm">
                       {platform.label}
                     </span>
                   </button>
@@ -584,10 +580,10 @@ export function ExpressOrderFunnel({
 
         {/* ÉTAPE 2a : Choix du besoin / catégorie */}
         {step === 2 && step2Sub === "category" && (
-          <div className="space-y-5">
+          <div className="space-y-4">
             <div className="flex items-center gap-3">
               <span
-                className={`flex size-10 items-center justify-center rounded-xl ${
+                className={`flex size-10 items-center justify-center rounded-[10px] ${
                   PLATFORM_TILE_STYLE[selectedPlatform]
                 }`}
               >
@@ -600,7 +596,7 @@ export function ExpressOrderFunnel({
               </h2>
             </div>
 
-            <div className="divide-y divide-violet-100 overflow-hidden rounded-2xl border border-violet-200 bg-white">
+            <div className="divide-y divide-violet-100 overflow-hidden rounded-[14px] border border-violet-200 bg-white shadow-xs">
               {categoryGroups.map((group) => {
                 const Icon = getCategoryIcon(group.category);
                 const minRate =
@@ -615,7 +611,7 @@ export function ExpressOrderFunnel({
                     className="flex w-full cursor-pointer items-center justify-between gap-4 px-4 py-4 text-left transition-colors hover:bg-violet-50/60 sm:px-5"
                   >
                     <div className="flex items-center gap-3.5">
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600 ring-1 ring-violet-200/70">
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-violet-50 text-violet-600 ring-1 ring-violet-200/70">
                         <Icon className="size-5" />
                       </span>
                       <div>
@@ -638,11 +634,11 @@ export function ExpressOrderFunnel({
 
         {/* ÉTAPE 2b : Choix de la qualité / option */}
         {step === 2 && step2Sub === "option" && (
-          <div className="space-y-5">
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-violet-200 bg-[#faf8ff] px-4 py-3">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3 rounded-[14px] border border-violet-200 bg-white px-4 py-3 shadow-xs">
               <div className="flex items-center gap-3">
                 <span
-                  className={`flex size-9 items-center justify-center rounded-xl ${
+                  className={`flex size-9 items-center justify-center rounded-[10px] ${
                     PLATFORM_TILE_STYLE[selectedPlatform]
                   }`}
                 >
@@ -682,7 +678,7 @@ export function ExpressOrderFunnel({
                     key={svc.id}
                     type="button"
                     onClick={() => handleSelectOption(svc)}
-                    className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border border-violet-200 bg-white px-4 py-4 text-left transition-all hover:border-violet-500 hover:bg-violet-50/40 sm:px-5"
+                    className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-[14px] border border-violet-200 bg-white px-4 py-4 text-left shadow-xs transition-all hover:border-violet-500 hover:bg-violet-50/40 sm:px-5"
                   >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -721,11 +717,11 @@ export function ExpressOrderFunnel({
 
         {/* ÉTAPE 3 : Quantité, Lien & Vérification du solde */}
         {step === 3 && selectedService && (
-          <div className="space-y-5">
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-violet-200 bg-[#faf8ff] px-4 py-3">
+          <div className="space-y-4 rounded-[14px] border border-violet-200 bg-white p-4 shadow-xs sm:p-5">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-violet-200 bg-[#faf8ff] px-4 py-3">
               <div className="flex items-center gap-3">
                 <span
-                  className={`flex size-9 items-center justify-center rounded-xl ${
+                  className={`flex size-9 items-center justify-center rounded-[10px] ${
                     PLATFORM_TILE_STYLE[selectedPlatform]
                   }`}
                 >
@@ -966,7 +962,7 @@ export function ExpressOrderFunnel({
 
         {/* ÉTAPE 4 : Confirmation & Commande terminée */}
         {step === 4 && selectedService && (
-          <div className="space-y-5">
+          <div className="space-y-5 rounded-[14px] border border-violet-200 bg-white p-4 shadow-xs sm:p-6">
             {completedOrderId ? (
               <div className="flex flex-col items-center space-y-4 py-4 text-center">
                 <span className="flex size-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
@@ -1114,7 +1110,7 @@ export function ExpressOrderFunnel({
             )}
           </div>
         )}
-      </CardContent>
+      </div>
 
       <ExpressAuthModal
         open={authModalOpen}
@@ -1159,6 +1155,6 @@ export function ExpressOrderFunnel({
           }}
         />
       )}
-    </Card>
+    </div>
   );
 }
