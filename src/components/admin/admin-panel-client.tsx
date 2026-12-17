@@ -155,6 +155,25 @@ export function AdminPanelClient({
   const [usersLoading, setUsersLoading] = React.useState(false);
   const [usersError, setUsersError] = React.useState<string | null>(null);
 
+  // État Pays d'origine des visiteurs (modale « Voir les pays »)
+  const [countriesModalOpen, setCountriesModalOpen] = React.useState(false);
+  const [countryQuery, setCountryQuery] = React.useState("");
+
+  const filteredCountries = React.useMemo(() => {
+    const q = countryQuery.trim().toLowerCase();
+    if (!q) return visitorCountries;
+    return visitorCountries.filter((item) => {
+      const label =
+        item.countryCode === "XX"
+          ? "Origine inconnue"
+          : getCountryDisplayName(item.countryCode, "fr");
+      return (
+        label.toLowerCase().includes(q) ||
+        item.countryCode.toLowerCase().includes(q)
+      );
+    });
+  }, [visitorCountries, countryQuery]);
+
   // État Annonces clients
   const [annTitle, setAnnTitle] = React.useState("");
   const [annMessage, setAnnMessage] = React.useState("");
@@ -534,60 +553,27 @@ export function AdminPanelClient({
         </Card>
       </div>
 
-      {/* Pays d'origine des visiteurs */}
+      {/* Pays d'origine des visiteurs (regroupé derrière « Voir les pays ») */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <Globe className="size-5 text-violet-600" />
-            Pays d&apos;origine des visiteurs
-          </CardTitle>
-          <CardDescription>
-            Répartition géographique des visites enregistrées sur le site ({stats.totalVisits} visite{stats.totalVisits > 1 ? "s" : ""}).
-          </CardDescription>
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Globe className="size-5 text-violet-600" />
+              Pays d&apos;origine des visiteurs ({visitorCountries.length})
+            </CardTitle>
+            <CardDescription>
+              Répartition géographique des {stats.totalVisits} visite{stats.totalVisits > 1 ? "s" : ""} enregistrée{stats.totalVisits > 1 ? "s" : ""} sur le site.
+            </CardDescription>
+          </div>
+          <Button
+            type="button"
+            onClick={() => setCountriesModalOpen(true)}
+            className="shrink-0 gap-2"
+          >
+            <Globe className="size-4" />
+            Voir les pays ({visitorCountries.length})
+          </Button>
         </CardHeader>
-        <CardContent>
-          {visitorCountries.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Aucune visite géolocalisée enregistrée pour le moment.
-            </p>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {visitorCountries.map((item) => {
-                const total = Math.max(1, stats.totalVisits);
-                const pct = Math.round((item.visits / total) * 100);
-                const countryLabel =
-                  item.countryCode === "XX"
-                    ? "Origine inconnue"
-                    : getCountryDisplayName(item.countryCode, "fr");
-
-                return (
-                  <div
-                    key={item.countryCode}
-                    className="space-y-1.5 rounded-xl border border-border p-3"
-                  >
-                    <div className="flex items-center justify-between gap-2 text-sm">
-                      <span className="flex items-center gap-2 font-semibold">
-                        <span className="text-base leading-none">
-                          {countryCodeToFlagEmoji(item.countryCode)}
-                        </span>
-                        <span className="truncate">{countryLabel}</span>
-                      </span>
-                      <span className="shrink-0 text-xs font-bold text-muted-foreground">
-                        {item.visits} ({pct}%)
-                      </span>
-                    </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-violet-100 dark:bg-violet-950/60">
-                      <div
-                        className="h-full rounded-full bg-violet-600"
-                        style={{ width: `${Math.max(4, pct)}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
       </Card>
 
       {/* Moyens de paiement configurables */}
@@ -1357,6 +1343,83 @@ export function AdminPanelClient({
               </div>
             </div>
           )}
+        </div>
+      </Dialog>
+
+      {/* Modale Pays d'origine des visiteurs */}
+      <Dialog
+        open={countriesModalOpen}
+        onOpenChange={setCountriesModalOpen}
+        contentClassName="max-w-2xl"
+      >
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Globe className="size-5 text-violet-600" />
+            Pays d&apos;origine des visiteurs ({visitorCountries.length})
+          </DialogTitle>
+          <DialogDescription>
+            Répartition géographique des {stats.totalVisits} visite{stats.totalVisits > 1 ? "s" : ""} enregistrée{stats.totalVisits > 1 ? "s" : ""} sur le site.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-3">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              value={countryQuery}
+              onChange={(e) => setCountryQuery(e.target.value)}
+              placeholder="Rechercher un pays ou un code (ex: Bénin, BJ)..."
+              className="pl-9"
+            />
+          </div>
+
+          <div className="max-h-[55dvh] space-y-2 overflow-y-auto pr-1 text-sm">
+            {filteredCountries.length === 0 ? (
+              <p className="py-8 text-center text-xs text-muted-foreground">
+                {visitorCountries.length === 0
+                  ? "Aucune visite géolocalisée enregistrée pour le moment."
+                  : "Aucun pays ne correspond à votre recherche."}
+              </p>
+            ) : (
+              filteredCountries.map((item) => {
+                const total = Math.max(1, stats.totalVisits);
+                const pct = Math.round((item.visits / total) * 100);
+                const countryLabel =
+                  item.countryCode === "XX"
+                    ? "Origine inconnue"
+                    : getCountryDisplayName(item.countryCode, "fr");
+
+                return (
+                  <div
+                    key={item.countryCode}
+                    className="space-y-1.5 rounded-xl border border-border p-3"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-sm">
+                      <span className="flex items-center gap-2 font-semibold">
+                        <span className="text-base leading-none">
+                          {countryCodeToFlagEmoji(item.countryCode)}
+                        </span>
+                        <span className="truncate">{countryLabel}</span>
+                        <span className="font-mono text-xs text-muted-foreground">
+                          ({item.countryCode})
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-xs font-bold text-muted-foreground">
+                        {item.visits} visite{item.visits > 1 ? "s" : ""} ({pct}%)
+                      </span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-violet-100 dark:bg-violet-950/60">
+                      <div
+                        className="h-full rounded-full bg-violet-600"
+                        style={{ width: `${Math.max(4, pct)}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
         </div>
       </Dialog>
     </div>
