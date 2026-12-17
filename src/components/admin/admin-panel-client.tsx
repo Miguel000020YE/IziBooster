@@ -4,13 +4,18 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
+  CreditCard,
   Download,
+  Eye,
+  Globe,
   HelpCircle,
   Loader2,
+  Megaphone,
   Plus,
   RefreshCw,
   Save,
   ShoppingBag,
+  Trash2,
   Users,
   Wallet,
 } from "lucide-react";
@@ -25,8 +30,19 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { formatMoney, formatRelativeDate } from "@/lib/format";
-import type { Database, TicketStatus, UserRole } from "@/types/database";
+import {
+  countryCodeToFlagEmoji,
+  getCountryDisplayName,
+} from "@/lib/geo/country";
+import type {
+  AnnouncementSeverity,
+  Database,
+  PaymentGatewayKind,
+  TicketStatus,
+  UserRole,
+} from "@/types/database";
 
 type ProviderItem = Pick<
   Database["public"]["Tables"]["smm_providers"]["Row"],
@@ -50,14 +66,49 @@ type UserItem = Pick<
   "id" | "email" | "full_name" | "role" | "balance_xof" | "balance_usd" | "created_at"
 >;
 
+export interface VisitorCountryStat {
+  countryCode: string;
+  visits: number;
+}
+
+export interface AdminPaymentMethodItem {
+  id: string;
+  code: string;
+  label: string;
+  gateway: PaymentGatewayKind;
+  requires_phone: boolean;
+  instructions: string | null;
+  is_active: boolean;
+  sort_order: number;
+  has_credentials: boolean;
+}
+
+export interface PendingDepositItem {
+  id: string;
+  amount: number;
+  currency: "XOF" | "USD";
+  payment_method: string | null;
+  payment_gateway: string | null;
+  gateway_reference: string | null;
+  created_at: string;
+  profiles?: { email: string | null; full_name: string | null } | null;
+}
+
+type AnnouncementItem = Database["public"]["Tables"]["announcements"]["Row"];
+
 interface AdminPanelClientProps {
   stats: {
     usersCount: number;
+    totalVisits: number;
     ordersCount: number;
     revenueXof: number;
     revenueUsd: number;
     openTicketsCount: number;
   };
+  visitorCountries: VisitorCountryStat[];
+  paymentMethods: AdminPaymentMethodItem[];
+  pendingDeposits: PendingDepositItem[];
+  announcements: AnnouncementItem[];
   providers: ProviderItem[];
   services: ServiceItem[];
   orders: OrderItem[];
@@ -67,6 +118,10 @@ interface AdminPanelClientProps {
 
 export function AdminPanelClient({
   stats,
+  visitorCountries,
+  paymentMethods,
+  pendingDeposits,
+  announcements,
   providers,
   services,
   orders,
@@ -74,6 +129,31 @@ export function AdminPanelClient({
   users,
 }: AdminPanelClientProps) {
   const router = useRouter();
+
+  // État Ajout Moyen de paiement
+  const [pmLabel, setPmLabel] = React.useState("");
+  const [pmCode, setPmCode] = React.useState("");
+  const [pmGateway, setPmGateway] =
+    React.useState<PaymentGatewayKind>("feexpay");
+  const [pmRequiresPhone, setPmRequiresPhone] = React.useState(true);
+  const [pmInstructions, setPmInstructions] = React.useState("");
+  const [pmApiKey, setPmApiKey] = React.useState("");
+  const [pmShopId, setPmShopId] = React.useState("");
+  const [pmSecretKey, setPmSecretKey] = React.useState("");
+  const [pmSiteId, setPmSiteId] = React.useState("");
+  const [pmSaving, setPmSaving] = React.useState(false);
+  const [pmFeedback, setPmFeedback] = React.useState<string | null>(null);
+  const [pmBusyId, setPmBusyId] = React.useState<string | null>(null);
+  const [depositBusyId, setDepositBusyId] = React.useState<string | null>(null);
+
+  // État Annonces clients
+  const [annTitle, setAnnTitle] = React.useState("");
+  const [annMessage, setAnnMessage] = React.useState("");
+  const [annSeverity, setAnnSeverity] =
+    React.useState<AnnouncementSeverity>("info");
+  const [annSaving, setAnnSaving] = React.useState(false);
+  const [annFeedback, setAnnFeedback] = React.useState<string | null>(null);
+  const [annBusyId, setAnnBusyId] = React.useState<string | null>(null);
 
   const [providerName, setProviderName] = React.useState("");
   const [providerUrl, setProviderUrl] = React.useState("");
@@ -225,10 +305,146 @@ export function AdminPanelClient({
     }
   }
 
+  async function handleAddPaymentMethod(e: React.FormEvent) {
+    e.preventDefault();
+    setPmSaving(true);
+    setPmFeedback(null);
+    try {
+      const res = await fetch("/api/admin/payment-methods", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          label: pmLabel,
+          code: pmCode || undefined,
+          gateway: pmGateway,
+          requiresPhone: pmRequiresPhone,
+          instructions: pmInstructions || undefined,
+          apiKey: pmApiKey || undefined,
+          shopId: pmShopId || undefined,
+          secretKey: pmSecretKey || undefined,
+          siteId: pmSiteId || undefined,
+        }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setPmFeedback(data.error || "Erreur lors de l'ajout.");
+        return;
+      }
+      setPmLabel("");
+      setPmCode("");
+      setPmInstructions("");
+      setPmApiKey("");
+      setPmShopId("");
+      setPmSecretKey("");
+      setPmSiteId("");
+      setPmFeedback("Moyen de paiement ajouté et activé.");
+      router.refresh();
+    } finally {
+      setPmSaving(false);
+    }
+  }
+
+  async function handleTogglePaymentMethod(pm: AdminPaymentMethodItem) {
+    setPmBusyId(pm.id);
+    try {
+      const res = await fetch(`/api/admin/payment-methods/${pm.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive: !pm.is_active }),
+      });
+      if (res.ok) router.refresh();
+    } finally {
+      setPmBusyId(null);
+    }
+  }
+
+  async function handleDeletePaymentMethod(id: string) {
+    setPmBusyId(id);
+    try {
+      const res = await fetch(`/api/admin/payment-methods/${id}`, {
+        method: "DELETE",
+      });
+      if (res.ok) router.refresh();
+    } finally {
+      setPmBusyId(null);
+    }
+  }
+
+  async function handleDepositAction(
+    depositId: string,
+    action: "approve" | "reject"
+  ) {
+    setDepositBusyId(depositId);
+    try {
+      const res = await fetch(`/api/admin/deposits/${depositId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      if (res.ok) router.refresh();
+    } finally {
+      setDepositBusyId(null);
+    }
+  }
+
+  async function handlePublishAnnouncement(e: React.FormEvent) {
+    e.preventDefault();
+    setAnnSaving(true);
+    setAnnFeedback(null);
+    try {
+      const res = await fetch("/api/admin/announcements", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: annTitle,
+          message: annMessage,
+          severity: annSeverity,
+        }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setAnnFeedback(data.error || "Erreur lors de la publication.");
+        return;
+      }
+      setAnnTitle("");
+      setAnnMessage("");
+      setAnnFeedback("Message diffusé à tous les clients enregistrés.");
+      router.refresh();
+    } finally {
+      setAnnSaving(false);
+    }
+  }
+
+  async function handleToggleAnnouncement(item: AnnouncementItem) {
+    setAnnBusyId(item.id);
+    try {
+      const res = await fetch(`/api/admin/announcements/${item.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive: !item.is_active }),
+      });
+      if (res.ok) router.refresh();
+    } finally {
+      setAnnBusyId(null);
+    }
+  }
+
+  async function handleDeleteAnnouncement(id: string) {
+    setAnnBusyId(id);
+    try {
+      const res = await fetch(`/api/admin/announcements/${id}`, {
+        method: "DELETE",
+      });
+      if (res.ok) router.refresh();
+    } finally {
+      setAnnBusyId(null);
+    }
+  }
+
   return (
     <div className="space-y-8">
       {/* KPIs */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Card>
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-1.5">
@@ -236,6 +452,16 @@ export function AdminPanelClient({
               Clients inscrits
             </CardDescription>
             <CardTitle className="text-2xl font-bold">{stats.usersCount}</CardTitle>
+          </CardHeader>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription className="flex items-center gap-1.5">
+              <Eye className="size-4 text-violet-600" />
+              Visites sur le site
+            </CardDescription>
+            <CardTitle className="text-2xl font-bold">{stats.totalVisits}</CardTitle>
           </CardHeader>
         </Card>
 
@@ -274,6 +500,439 @@ export function AdminPanelClient({
               {stats.openTicketsCount}
             </CardTitle>
           </CardHeader>
+        </Card>
+      </div>
+
+      {/* Pays d'origine des visiteurs */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Globe className="size-5 text-violet-600" />
+            Pays d&apos;origine des visiteurs
+          </CardTitle>
+          <CardDescription>
+            Répartition géographique des visites enregistrées sur le site ({stats.totalVisits} visite{stats.totalVisits > 1 ? "s" : ""}).
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {visitorCountries.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Aucune visite géolocalisée enregistrée pour le moment.
+            </p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {visitorCountries.map((item) => {
+                const total = Math.max(1, stats.totalVisits);
+                const pct = Math.round((item.visits / total) * 100);
+                const countryLabel =
+                  item.countryCode === "XX"
+                    ? "Origine inconnue"
+                    : getCountryDisplayName(item.countryCode, "fr");
+
+                return (
+                  <div
+                    key={item.countryCode}
+                    className="space-y-1.5 rounded-xl border border-border p-3"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-sm">
+                      <span className="flex items-center gap-2 font-semibold">
+                        <span className="text-base leading-none">
+                          {countryCodeToFlagEmoji(item.countryCode)}
+                        </span>
+                        <span className="truncate">{countryLabel}</span>
+                      </span>
+                      <span className="shrink-0 text-xs font-bold text-muted-foreground">
+                        {item.visits} ({pct}%)
+                      </span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-violet-100 dark:bg-violet-950/60">
+                      <div
+                        className="h-full rounded-full bg-violet-600"
+                        style={{ width: `${Math.max(4, pct)}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Moyens de paiement configurables */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <CreditCard className="size-5 text-violet-600" />
+              Moyens de paiement
+            </CardTitle>
+            <CardDescription>
+              Activez, désactivez ou supprimez les moyens de paiement proposés aux clients.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            {paymentMethods.length === 0 ? (
+              <p className="text-muted-foreground">
+                Aucun moyen de paiement configuré en base (méthodes par défaut actives).
+              </p>
+            ) : (
+              paymentMethods.map((pm) => (
+                <div
+                  key={pm.id}
+                  className="space-y-2 rounded-lg border border-border p-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-semibold">{pm.label}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Code: <span className="font-mono">{pm.code}</span> • Passerelle:{" "}
+                        <span className="uppercase">{pm.gateway}</span>
+                        {pm.requires_phone ? " • Téléphone requis" : ""}
+                      </p>
+                      {pm.instructions && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {pm.instructions}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {pm.has_credentials && (
+                        <Badge variant="outline" className="text-[10px]">
+                          Clés perso
+                        </Badge>
+                      )}
+                      <Badge variant={pm.is_active ? "default" : "secondary"}>
+                        {pm.is_active ? "Actif" : "Inactif"}
+                      </Badge>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={pmBusyId === pm.id}
+                      onClick={() => handleTogglePaymentMethod(pm)}
+                    >
+                      {pm.is_active ? "Désactiver" : "Activer"}
+                    </Button>
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      disabled={pmBusyId === pm.id}
+                      onClick={() => handleDeletePaymentMethod(pm.id)}
+                      className="text-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="mr-1 size-3" />
+                      Supprimer
+                    </Button>
+                  </div>
+                </div>
+              ))
+            )}
+
+            {pendingDeposits.length > 0 && (
+              <div className="space-y-2 border-t border-border pt-3">
+                <p className="text-xs font-bold uppercase tracking-wider text-amber-600">
+                  Recharges en attente de validation ({pendingDeposits.length})
+                </p>
+                {pendingDeposits.map((dep) => (
+                  <div
+                    key={dep.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300/60 bg-amber-50/40 p-2.5 text-xs dark:border-amber-700/50 dark:bg-amber-950/20"
+                  >
+                    <div>
+                      <p className="font-semibold">
+                        {formatMoney(Number(dep.amount), dep.currency)} •{" "}
+                        {dep.payment_method || dep.payment_gateway}
+                      </p>
+                      <p className="text-muted-foreground">
+                        {dep.profiles?.email || "Client"} •{" "}
+                        <span className="font-mono">{dep.gateway_reference}</span>
+                      </p>
+                    </div>
+                    <div className="flex gap-1.5">
+                      <Button
+                        size="xs"
+                        disabled={depositBusyId === dep.id}
+                        onClick={() => handleDepositAction(dep.id, "approve")}
+                      >
+                        Valider &amp; Créditer
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        disabled={depositBusyId === dep.id}
+                        onClick={() => handleDepositAction(dep.id, "reject")}
+                      >
+                        Rejeter
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Ajouter un moyen de paiement</CardTitle>
+            <CardDescription>
+              Ajoutez directement une passerelle ou un moyen de paiement manuel sur le site.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleAddPaymentMethod} className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="pm-label">Nom affiché</Label>
+                  <Input
+                    id="pm-label"
+                    required
+                    value={pmLabel}
+                    onChange={(e) => setPmLabel(e.target.value)}
+                    placeholder="Ex: Wave Sénégal / USDT TRC20"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="pm-code">Code (optionnel)</Label>
+                  <Input
+                    id="pm-code"
+                    value={pmCode}
+                    onChange={(e) => setPmCode(e.target.value)}
+                    placeholder="Ex: wave_sn (auto si vide)"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="pm-gateway">Passerelle</Label>
+                  <select
+                    id="pm-gateway"
+                    value={pmGateway}
+                    onChange={(e) =>
+                      setPmGateway(e.target.value as PaymentGatewayKind)
+                    }
+                    className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm font-medium"
+                  >
+                    <option value="feexpay">FeexPay</option>
+                    <option value="fedapay">FedaPay</option>
+                    <option value="cinetpay">CinetPay</option>
+                    <option value="manual">Paiement manuel / Direct</option>
+                  </select>
+                </div>
+
+                <label className="flex cursor-pointer items-center gap-2 pt-6 text-xs font-medium">
+                  <input
+                    type="checkbox"
+                    checked={pmRequiresPhone}
+                    onChange={(e) => setPmRequiresPhone(e.target.checked)}
+                    className="size-4 accent-violet-600"
+                  />
+                  Numéro Mobile Money requis
+                </label>
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="pm-instructions">
+                  Instructions pour le client (optionnel)
+                </Label>
+                <Input
+                  id="pm-instructions"
+                  value={pmInstructions}
+                  onChange={(e) => setPmInstructions(e.target.value)}
+                  placeholder="Ex: Envoyez au +229... ou suivez la validation"
+                />
+              </div>
+
+              {pmGateway === "feexpay" && (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Input
+                    type="password"
+                    value={pmApiKey}
+                    onChange={(e) => setPmApiKey(e.target.value)}
+                    placeholder="Clé API FeexPay (optionnel)"
+                  />
+                  <Input
+                    value={pmShopId}
+                    onChange={(e) => setPmShopId(e.target.value)}
+                    placeholder="Shop ID FeexPay (optionnel)"
+                  />
+                </div>
+              )}
+              {pmGateway === "fedapay" && (
+                <Input
+                  type="password"
+                  value={pmSecretKey}
+                  onChange={(e) => setPmSecretKey(e.target.value)}
+                  placeholder="Clé secrète FedaPay (optionnel)"
+                />
+              )}
+              {pmGateway === "cinetpay" && (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Input
+                    type="password"
+                    value={pmApiKey}
+                    onChange={(e) => setPmApiKey(e.target.value)}
+                    placeholder="API Key CinetPay (optionnel)"
+                  />
+                  <Input
+                    value={pmSiteId}
+                    onChange={(e) => setPmSiteId(e.target.value)}
+                    placeholder="Site ID CinetPay (optionnel)"
+                  />
+                </div>
+              )}
+
+              {pmFeedback && (
+                <p className="text-xs font-medium text-primary">{pmFeedback}</p>
+              )}
+
+              <Button type="submit" disabled={pmSaving} className="gap-1.5">
+                {pmSaving ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Plus className="size-4" />
+                )}
+                Enregistrer le moyen de paiement
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Annonces & Messages aux clients */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Megaphone className="size-5 text-violet-600" />
+              Messages diffusés aux clients
+            </CardTitle>
+            <CardDescription>
+              Messages visibles par tous les utilisateurs connectés sur le site.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            {announcements.length === 0 ? (
+              <p className="text-muted-foreground">
+                Aucun message publié pour le moment.
+              </p>
+            ) : (
+              announcements.map((ann) => (
+                <div
+                  key={ann.id}
+                  className="space-y-2 rounded-lg border border-border p-3"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <p className="font-semibold">{ann.title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {ann.message}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {formatRelativeDate(ann.created_at)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Badge variant="outline">{ann.severity}</Badge>
+                      <Badge variant={ann.is_active ? "default" : "secondary"}>
+                        {ann.is_active ? "Actif" : "Masqué"}
+                      </Badge>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={annBusyId === ann.id}
+                      onClick={() => handleToggleAnnouncement(ann)}
+                    >
+                      {ann.is_active ? "Masquer" : "Afficher"}
+                    </Button>
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      disabled={annBusyId === ann.id}
+                      onClick={() => handleDeleteAnnouncement(ann.id)}
+                      className="text-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="mr-1 size-3" />
+                      Supprimer
+                    </Button>
+                  </div>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">
+              Communiquer un message aux clients
+            </CardTitle>
+            <CardDescription>
+              Informez immédiatement tous les clients enregistrés (mises à jour, incidents paiement, maintenance).
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handlePublishAnnouncement} className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="ann-title">Titre</Label>
+                  <Input
+                    id="ann-title"
+                    required
+                    value={annTitle}
+                    onChange={(e) => setAnnTitle(e.target.value)}
+                    placeholder="Ex: Maintenance Mobile Money"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="ann-severity">Niveau</Label>
+                  <select
+                    id="ann-severity"
+                    value={annSeverity}
+                    onChange={(e) =>
+                      setAnnSeverity(e.target.value as AnnouncementSeverity)
+                    }
+                    className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm font-medium"
+                  >
+                    <option value="info">Information</option>
+                    <option value="warning">Incident / Alerte</option>
+                    <option value="success">Résolu / Mise à jour</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="ann-message">Message</Label>
+                <Textarea
+                  id="ann-message"
+                  required
+                  value={annMessage}
+                  onChange={(e) => setAnnMessage(e.target.value)}
+                  placeholder="Décrivez l'information ou la mise à jour à communiquer à vos clients..."
+                />
+              </div>
+
+              {annFeedback && (
+                <p className="text-xs font-medium text-primary">{annFeedback}</p>
+              )}
+
+              <Button type="submit" disabled={annSaving} className="gap-1.5">
+                {annSaving ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Megaphone className="size-4" />
+                )}
+                Diffuser aux clients
+              </Button>
+            </form>
+          </CardContent>
         </Card>
       </div>
 

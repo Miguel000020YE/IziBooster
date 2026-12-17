@@ -5,13 +5,14 @@ import {
   getActivePaymentGateway,
   isFeexPayConfigured,
   normalizeFeexPayPhone,
+  type GatewayConfigOverrides,
 } from "@/lib/payments/gateway";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import type { Currency } from "@/types/database";
 
-const ALLOWED_METHODS = new Set([
+const FALLBACK_ALLOWED_METHODS = new Set([
   "mobile_money",
   "wave",
   "orange_money",
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
 
   const currency: Currency = body.currency === "USD" ? "USD" : "XOF";
   const amount = Number(body.amount ?? 0);
-  const paymentMethod = body.paymentMethod ?? "mobile_money";
+  const paymentMethod = (body.paymentMethod ?? "mobile_money").trim();
   const cleanPhone = normalizeFeexPayPhone(body.phoneNumber ?? "");
   const minAmount = currency === "USD" ? 1 : 500;
 
@@ -68,23 +69,68 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!ALLOWED_METHODS.has(paymentMethod)) {
+  const admin = createAdminClient();
+
+  let dbMethod: {
+    code: string;
+    label: string;
+    gateway: "feexpay" | "fedapay" | "cinetpay" | "manual";
+    requires_phone: boolean;
+    instructions: string | null;
+    config: unknown;
+  } | null = null;
+
+  try {
+    const { data, error } = await admin
+      .from("payment_methods")
+      .select("code, label, gateway, requires_phone, instructions, config")
+      .eq("code", paymentMethod)
+      .eq("is_active", true)
+      .maybeSingle();
+
+    if (!error && data) {
+      dbMethod = data;
+    } else if (!error && !data && !FALLBACK_ALLOWED_METHODS.has(paymentMethod)) {
+      return NextResponse.json(
+        { error: "Méthode de paiement non supportée ou inactive." },
+        { status: 400 }
+      );
+    }
+  } catch {
+    // Fallback si table payment_methods pas encore migrée
+  }
+
+  if (!dbMethod && !FALLBACK_ALLOWED_METHODS.has(paymentMethod)) {
     return NextResponse.json(
       { error: "Méthode de paiement non supportée." },
       { status: 400 }
     );
   }
 
-  const gateway = getActivePaymentGateway();
-  const feexPayReady = gateway === "feexpay" && isFeexPayConfigured();
+  const configOverrides = (dbMethod?.config ?? undefined) as
+    | GatewayConfigOverrides
+    | undefined;
+  const effectiveGateway = dbMethod?.gateway ?? getActivePaymentGateway();
+  const requiresPhone = dbMethod ? dbMethod.requires_phone : paymentMethod !== "card";
+  const feexPayReady =
+    effectiveGateway === "feexpay" &&
+    (Boolean(configOverrides?.apiKey && configOverrides?.shopId) ||
+      isFeexPayConfigured());
+
   const gatewayConfigured =
+    effectiveGateway === "manual" ||
     feexPayReady ||
-    (gateway === "fedapay" && Boolean(process.env.FEDAPAY_SECRET_KEY)) ||
-    (gateway === "cinetpay" &&
-      Boolean(process.env.CINETPAY_API_KEY && process.env.CINETPAY_SITE_ID));
+    (effectiveGateway === "fedapay" &&
+      Boolean(configOverrides?.secretKey || process.env.FEDAPAY_SECRET_KEY)) ||
+    (effectiveGateway === "cinetpay" &&
+      Boolean(
+        (configOverrides?.apiKey && configOverrides?.siteId) ||
+          (process.env.CINETPAY_API_KEY && process.env.CINETPAY_SITE_ID)
+      ));
 
   if (
     feexPayReady &&
+    requiresPhone &&
     paymentMethod !== "card" &&
     (cleanPhone.length < 8 || cleanPhone.length > 15)
   ) {
@@ -108,14 +154,13 @@ export async function POST(request: Request) {
     .eq("id", user.id)
     .single();
 
-  const admin = createAdminClient();
   const { error: insertError } = await admin.from("transactions").insert({
     user_id: user.id,
     type: "deposit",
     amount,
     currency,
     payment_method: paymentMethod,
-    payment_gateway: gateway,
+    payment_gateway: effectiveGateway,
     gateway_reference: gatewayReference,
     status: "pending",
     metadata: {
@@ -144,7 +189,9 @@ export async function POST(request: Request) {
       customerEmail: profile?.email || user.email || "client@izibooster.com",
       customerName: profile?.full_name || "Client IziBooster",
       callbackUrl: `${appUrl}/api/webhooks/payment`,
-      returnUrl: `${appUrl}/dashboard`,
+      returnUrl: `${appUrl}/wallet`,
+      gatewayOverride: effectiveGateway,
+      configOverrides,
     });
 
     if (checkout.providerReference) {
@@ -185,6 +232,7 @@ export async function POST(request: Request) {
       gateway: checkout.gateway,
       gatewayConfigured,
       mode: checkout.mode,
+      instructions: dbMethod?.instructions ?? null,
     });
   } catch (err) {
     await admin

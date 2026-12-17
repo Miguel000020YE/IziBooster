@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { VisitTracker } from "@/components/analytics/visit-tracker";
 import { AppPreferencesProvider } from "@/components/providers/app-preferences";
 import { PwaRegister } from "@/components/pwa-register";
 import "./globals.css";
@@ -64,6 +65,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-background text-foreground selection:bg-violet-200 selection:text-violet-950 has-[[data-mobile-bottom-nav]]:pb-16 lg:has-[[data-mobile-bottom-nav]]:pb-0">
         <AppPreferencesProvider>
           <PwaRegister />
+          <VisitTracker />
           {children}
         </AppPreferencesProvider>
       </body>

@@ -31,6 +31,10 @@ export type TransactionStatus = "pending" | "completed" | "failed";
 
 export type TicketStatus = "open" | "answered" | "closed";
 
+export type PaymentGatewayKind = "feexpay" | "fedapay" | "cinetpay" | "manual";
+
+export type AnnouncementSeverity = "info" | "warning" | "success";
+
 export type Json =
   | string
   | number
@@ -343,6 +347,105 @@ export interface Database {
             referencedColumns: ["id"];
           },
         ];
+      };
+      site_visits: {
+        Row: {
+          id: string;
+          session_id: string;
+          country_code: string;
+          path: string;
+          user_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          session_id: string;
+          country_code?: string;
+          path?: string;
+          user_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          session_id?: string;
+          country_code?: string;
+          path?: string;
+          user_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      payment_methods: {
+        Row: {
+          id: string;
+          code: string;
+          label: string;
+          gateway: PaymentGatewayKind;
+          requires_phone: boolean;
+          instructions: string | null;
+          config: Json;
+          is_active: boolean;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          code: string;
+          label: string;
+          gateway: PaymentGatewayKind;
+          requires_phone?: boolean;
+          instructions?: string | null;
+          config?: Json;
+          is_active?: boolean;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          code?: string;
+          label?: string;
+          gateway?: PaymentGatewayKind;
+          requires_phone?: boolean;
+          instructions?: string | null;
+          config?: Json;
+          is_active?: boolean;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      announcements: {
+        Row: {
+          id: string;
+          title: string;
+          message: string;
+          severity: AnnouncementSeverity;
+          is_active: boolean;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          message: string;
+          severity?: AnnouncementSeverity;
+          is_active?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          message?: string;
+          severity?: AnnouncementSeverity;
+          is_active?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
       };
     };
     Views: Record<string, never>;

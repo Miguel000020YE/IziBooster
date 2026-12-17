@@ -15,6 +15,10 @@ import {
   ShieldCheck,
   Wallet,
 } from "lucide-react";
+import {
+  ClientAnnouncementsBanner,
+  type PublicAnnouncement,
+} from "@/components/announcements/client-announcements-banner";
 import { SignOutConfirmDialog } from "@/components/auth/sign-out-confirm-dialog";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import { useAppPreferences } from "@/components/providers/app-preferences";
@@ -27,6 +31,7 @@ interface NavbarProps {
   balanceXof?: number;
   balanceUsd?: number;
   isAdmin?: boolean;
+  announcements?: PublicAnnouncement[];
 }
 
 export function Navbar({
@@ -35,6 +40,7 @@ export function Navbar({
   balanceXof = 0,
   balanceUsd = 0,
   isAdmin = false,
+  announcements = [],
 }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -311,6 +317,13 @@ export function Navbar({
           </div>
         </div>
       </header>
+
+      {/* Annonces administrateur diffusées aux clients connectés */}
+      {signedIn &&
+        announcements.length > 0 &&
+        !pathname.startsWith("/admin") && (
+          <ClientAnnouncementsBanner announcements={announcements} />
+        )}
 
       {/* Barre de navigation fixe en bas sur mobile (réservée aux utilisateurs connectés) */}
       {signedIn && <MobileBottomNav />}

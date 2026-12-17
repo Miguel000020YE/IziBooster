@@ -31,6 +31,26 @@ interface RechargeModalProps {
   onSuccess?: () => void;
 }
 
+interface DynamicPaymentMethod {
+  id: string;
+  code: string;
+  label: string;
+  gateway: "feexpay" | "fedapay" | "cinetpay" | "manual";
+  requires_phone: boolean;
+  instructions: string | null;
+}
+
+const DEFAULT_DYNAMIC_METHODS: DynamicPaymentMethod[] = PAYMENT_METHODS.map(
+  (m) => ({
+    id: m.id,
+    code: m.id,
+    label: m.label,
+    gateway: "feexpay",
+    requires_phone: m.id !== "card",
+    instructions: null,
+  })
+);
+
 const PRESETS_XOF = [2000, 5000, 10000, 25000];
 const PRESETS_USD = [5, 10, 25, 50];
 
@@ -67,6 +87,9 @@ export function RechargeModal({
   const [amount, setAmount] = React.useState<number>(
     defaultAmount ?? (currency === "USD" ? 10 : 5000)
   );
+  const [availableMethods, setAvailableMethods] = React.useState<
+    DynamicPaymentMethod[]
+  >(DEFAULT_DYNAMIC_METHODS);
   const [paymentMethod, setPaymentMethod] = React.useState<string>("mobile_money");
   const [countryCode, setCountryCode] = React.useState<string>("229");
   const [phoneInput, setPhoneInput] = React.useState<string>("");
@@ -74,10 +97,41 @@ export function RechargeModal({
   const [checkingStatus, setCheckingStatus] = React.useState(false);
   const [sandboxRef, setSandboxRef] = React.useState<string | null>(null);
   const [pendingRef, setPendingRef] = React.useState<string | null>(null);
+  const [manualResult, setManualResult] = React.useState<{
+    reference: string;
+    instructions: string | null;
+  } | null>(null);
   const [completedSuccess, setCompletedSuccess] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  const isCardMethod = paymentMethod === "card";
+  React.useEffect(() => {
+    if (!open) return;
+    let active = true;
+    fetch("/api/payment-methods", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data: { methods?: DynamicPaymentMethod[] }) => {
+        if (!active || !data.methods || data.methods.length === 0) return;
+        setAvailableMethods(data.methods);
+        setPaymentMethod((prev) =>
+          data.methods!.some((m) => m.code === prev)
+            ? prev
+            : data.methods![0].code
+        );
+      })
+      .catch(() => {
+        // Conserve les moyens par défaut
+      });
+    return () => {
+      active = false;
+    };
+  }, [open]);
+
+  const activeMethodObj =
+    availableMethods.find((m) => m.code === paymentMethod) ??
+    availableMethods[0];
+  const requiresPhone = activeMethodObj
+    ? activeMethodObj.requires_phone && activeMethodObj.code !== "card"
+    : paymentMethod !== "card";
 
   const checkPendingStatus = React.useCallback(
     async (reference: string) => {
@@ -133,6 +187,7 @@ export function RechargeModal({
   function resetModalState() {
     setSandboxRef(null);
     setPendingRef(null);
+    setManualResult(null);
     setCompletedSuccess(false);
     setError(null);
   }
@@ -149,10 +204,11 @@ export function RechargeModal({
     setError(null);
     setSandboxRef(null);
     setPendingRef(null);
+    setManualResult(null);
     setCompletedSuccess(false);
 
     const fullPhone = buildFullPhone(countryCode, phoneInput);
-    if (!isCardMethod && fullPhone.length < 8) {
+    if (requiresPhone && fullPhone.length < 8) {
       setError("Veuillez saisir un numéro Mobile Money valide.");
       return;
     }
@@ -176,7 +232,8 @@ export function RechargeModal({
         status?: "pending" | "completed" | "failed";
         gateway?: string;
         gatewayConfigured?: boolean;
-        mode?: "live" | "sandbox";
+        mode?: "live" | "sandbox" | "manual";
+        instructions?: string | null;
         error?: string;
       };
 
@@ -189,6 +246,14 @@ export function RechargeModal({
         setCompletedSuccess(true);
         onSuccess?.();
         router.refresh();
+        return;
+      }
+
+      if (data.mode === "manual" && data.reference) {
+        setManualResult({
+          reference: data.reference,
+          instructions: data.instructions ?? null,
+        });
         return;
       }
 
@@ -270,6 +335,31 @@ export function RechargeModal({
             onClick={() => handleClose(false)}
           >
             Fermer et continuer
+          </Button>
+        </div>
+      ) : manualResult ? (
+        <div className="space-y-4">
+          <div className="space-y-2 rounded-xl border border-violet-200 bg-violet-50/70 p-4 text-sm dark:border-violet-800/50 dark:bg-violet-950/40">
+            <p className="font-semibold text-violet-800 dark:text-violet-200">
+              Demande enregistrée ({formatMoney(amount, currency)})
+            </p>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {manualResult.instructions ||
+                "Suivez les instructions du moyen de paiement sélectionné. Votre solde sera crédité dès validation."}
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              Référence :{" "}
+              <span className="font-mono font-semibold text-foreground">
+                {manualResult.reference}
+              </span>
+            </p>
+          </div>
+          <Button
+            type="button"
+            className="w-full"
+            onClick={() => handleClose(false)}
+          >
+            Compris
           </Button>
         </div>
       ) : pendingRef ? (
@@ -380,25 +470,30 @@ export function RechargeModal({
           <div className="space-y-2">
             <Label>Moyen de paiement</Label>
             <div className="grid grid-cols-2 gap-2">
-              {PAYMENT_METHODS.map((method) => (
+              {availableMethods.map((method) => (
                 <button
-                  key={method.id}
+                  key={method.code}
                   type="button"
-                  onClick={() => setPaymentMethod(method.id)}
-                  className={`flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
-                    paymentMethod === method.id
+                  onClick={() => setPaymentMethod(method.code)}
+                  className={`flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                    paymentMethod === method.code
                       ? "border-violet-600 bg-violet-50 text-violet-800 shadow-[0_0_0_1px_rgba(124,58,237,0.2)] dark:border-violet-500 dark:bg-violet-950/70 dark:text-violet-200"
                       : "border-violet-200 bg-white text-[#4b4466] hover:border-violet-400 hover:bg-violet-50/50 dark:border-violet-800/60 dark:bg-background dark:text-[#d8d1f0] dark:hover:bg-[#221b38]"
                   }`}
                 >
-                  <CreditCard className="size-3.5" />
-                  {method.label}
+                  <CreditCard className="size-3.5 shrink-0" />
+                  <span className="truncate">{method.label}</span>
                 </button>
               ))}
             </div>
+            {activeMethodObj?.instructions && (
+              <p className="rounded-lg border border-violet-200/70 bg-violet-50/50 px-3 py-2 text-xs text-muted-foreground dark:border-violet-800/50 dark:bg-violet-950/30">
+                {activeMethodObj.instructions}
+              </p>
+            )}
           </div>
 
-          {!isCardMethod && (
+          {requiresPhone && (
             <div className="space-y-1.5">
               <Label htmlFor="recharge-phone">Numéro Mobile Money</Label>
               <div className="flex gap-2">

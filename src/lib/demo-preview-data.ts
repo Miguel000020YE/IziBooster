@@ -199,3 +199,60 @@ export const DEMO_ADMIN_USERS = [
     created_at: "2026-12-01T08:15:00.000Z",
   },
 ];
+
+export const DEMO_PAYMENT_METHODS: Array<{
+  id: string;
+  code: string;
+  label: string;
+  gateway: "feexpay" | "fedapay" | "cinetpay" | "manual";
+  requires_phone: boolean;
+  instructions: string | null;
+  is_active: boolean;
+  sort_order: number;
+  has_credentials: boolean;
+}> = [
+  {
+    id: "pm-demo-1",
+    code: "mobile_money",
+    label: "Mobile Money",
+    gateway: "feexpay",
+    requires_phone: true,
+    instructions: null,
+    is_active: true,
+    sort_order: 1,
+    has_credentials: false,
+  },
+  {
+    id: "pm-demo-2",
+    code: "card",
+    label: "Visa / Mastercard",
+    gateway: "feexpay",
+    requires_phone: false,
+    instructions: null,
+    is_active: true,
+    sort_order: 2,
+    has_credentials: false,
+  },
+];
+
+export const DEMO_ANNOUNCEMENTS: Database["public"]["Tables"]["announcements"]["Row"][] =
+  [
+    {
+      id: "ann-demo-1",
+      title: "Mise à jour Mobile Money",
+      message:
+        "Les paiements Mobile Money sont 100% opérationnels. Merci pour votre confiance.",
+      severity: "info",
+      is_active: true,
+      created_by: DEMO_PROFILE.id,
+      created_at: "2026-12-15T10:00:00.000Z",
+    },
+  ];
+
+export const DEMO_VISITOR_COUNTRIES = [
+  { countryCode: "BJ", visits: 142 },
+  { countryCode: "CI", visits: 87 },
+  { countryCode: "SN", visits: 64 },
+  { countryCode: "TG", visits: 31 },
+  { countryCode: "FR", visits: 18 },
+];

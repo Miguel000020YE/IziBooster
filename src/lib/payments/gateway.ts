@@ -3,6 +3,14 @@ import type { Currency } from "@/types/database";
 
 export type PaymentGatewayName = "feexpay" | "fedapay" | "cinetpay";
 
+export interface GatewayConfigOverrides {
+  apiKey?: string;
+  shopId?: string;
+  secretKey?: string;
+  siteId?: string;
+  environment?: string;
+}
+
 export interface CreateCheckoutInput {
   reference: string;
   amount: number;
@@ -13,14 +21,16 @@ export interface CreateCheckoutInput {
   customerName: string;
   callbackUrl: string;
   returnUrl: string;
+  gatewayOverride?: PaymentGatewayName | "manual";
+  configOverrides?: GatewayConfigOverrides;
 }
 
 export interface CreateCheckoutOutput {
-  gateway: PaymentGatewayName;
+  gateway: PaymentGatewayName | "manual";
   checkoutUrl?: string;
   providerReference?: string;
   status?: "pending" | "completed" | "failed";
-  mode: "live" | "sandbox";
+  mode: "live" | "sandbox" | "manual";
 }
 
 export interface ParsedWebhookEvent {
@@ -493,13 +503,31 @@ function splitCustomerName(fullName: string): {
 export async function createCheckoutSession(
   input: CreateCheckoutInput
 ): Promise<CreateCheckoutOutput> {
-  const gateway = getActivePaymentGateway();
+  const gateway = input.gatewayOverride ?? getActivePaymentGateway();
+  const overrides = input.configOverrides;
 
-  if (gateway === "feexpay" && isFeexPayConfigured()) {
-    const apiKey = process.env.FEEXPAY_API_KEY!.trim();
-    const shopId = process.env.FEEXPAY_SHOP_ID!.trim();
-    const baseUrl = getFeexPayBaseUrl();
-    const mode = getFeexPayEnvironment();
+  if (gateway === "manual") {
+    return {
+      gateway: "manual",
+      status: "pending",
+      mode: "manual",
+    };
+  }
+
+  const feexApiKey = (overrides?.apiKey || process.env.FEEXPAY_API_KEY || "").trim();
+  const feexShopId = (overrides?.shopId || process.env.FEEXPAY_SHOP_ID || "").trim();
+
+  if (gateway === "feexpay" && feexApiKey && feexShopId) {
+    const apiKey = feexApiKey;
+    const shopId = feexShopId;
+    const envFlag = (overrides?.environment || process.env.FEEXPAY_ENVIRONMENT || "")
+      .trim()
+      .toLowerCase();
+    const isSandbox = envFlag === "sandbox" || apiKey.startsWith("test_key_");
+    const baseUrl = isSandbox
+      ? "https://sandbox-api.feexpay.me"
+      : "https://api-v2.feexpay.me";
+    const mode = isSandbox ? "sandbox" : "live";
     const xofAmount =
       input.currency === "USD"
         ? Math.max(100, Math.round(input.amount * USD_TO_XOF_RATE))
@@ -632,8 +660,10 @@ export async function createCheckoutSession(
     };
   }
 
-  if (gateway === "fedapay" && process.env.FEDAPAY_SECRET_KEY) {
-    const isSandbox = process.env.FEDAPAY_ENVIRONMENT !== "live";
+  const fedaSecretKey = (overrides?.secretKey || process.env.FEDAPAY_SECRET_KEY || "").trim();
+  if (gateway === "fedapay" && fedaSecretKey) {
+    const isSandbox =
+      (overrides?.environment || process.env.FEDAPAY_ENVIRONMENT) !== "live";
     const baseUrl = isSandbox
       ? "https://sandbox-api.fedapay.com/v1"
       : "https://api.fedapay.com/v1";
@@ -641,7 +671,7 @@ export async function createCheckoutSession(
     const createRes = await fetch(`${baseUrl}/transactions`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${process.env.FEDAPAY_SECRET_KEY}`,
+        Authorization: `Bearer ${fedaSecretKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -673,7 +703,7 @@ export async function createCheckoutSession(
     const tokenRes = await fetch(`${baseUrl}/transactions/${txId}/token`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${process.env.FEDAPAY_SECRET_KEY}`,
+        Authorization: `Bearer ${fedaSecretKey}`,
         "Content-Type": "application/json",
       },
     });
@@ -694,17 +724,15 @@ export async function createCheckoutSession(
     };
   }
 
-  if (
-    gateway === "cinetpay" &&
-    process.env.CINETPAY_API_KEY &&
-    process.env.CINETPAY_SITE_ID
-  ) {
+  const cinetApiKey = (overrides?.apiKey || process.env.CINETPAY_API_KEY || "").trim();
+  const cinetSiteId = (overrides?.siteId || process.env.CINETPAY_SITE_ID || "").trim();
+  if (gateway === "cinetpay" && cinetApiKey && cinetSiteId) {
     const res = await fetch("https://api-checkout.cinetpay.com/v2/payment", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        apikey: process.env.CINETPAY_API_KEY,
-        site_id: process.env.CINETPAY_SITE_ID,
+        apikey: cinetApiKey,
+        site_id: cinetSiteId,
         transaction_id: input.reference,
         amount: Math.round(input.amount),
         currency: input.currency,
