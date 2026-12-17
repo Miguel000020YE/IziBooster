@@ -205,6 +205,9 @@ export const DEMO_PAYMENT_METHODS: Array<{
   code: string;
   label: string;
   gateway: "feexpay" | "fedapay" | "cinetpay" | "manual";
+  gateway_label: string;
+  api_url: string | null;
+  merchant_id_preview: string | null;
   requires_phone: boolean;
   instructions: string | null;
   is_active: boolean;
@@ -216,6 +219,9 @@ export const DEMO_PAYMENT_METHODS: Array<{
     code: "mobile_money",
     label: "Mobile Money",
     gateway: "feexpay",
+    gateway_label: "FeexPay",
+    api_url: "https://api-v2.feexpay.me",
+    merchant_id_preview: null,
     requires_phone: true,
     instructions: null,
     is_active: true,
@@ -227,6 +233,9 @@ export const DEMO_PAYMENT_METHODS: Array<{
     code: "card",
     label: "Visa / Mastercard",
     gateway: "feexpay",
+    gateway_label: "FeexPay",
+    api_url: "https://api-v2.feexpay.me",
+    merchant_id_preview: null,
     requires_phone: false,
     instructions: null,
     is_active: true,

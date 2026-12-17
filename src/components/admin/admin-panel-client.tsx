@@ -14,6 +14,7 @@ import {
   Plus,
   RefreshCw,
   Save,
+  Search,
   ShoppingBag,
   Trash2,
   Users,
@@ -28,6 +29,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -76,6 +83,9 @@ export interface AdminPaymentMethodItem {
   code: string;
   label: string;
   gateway: PaymentGatewayKind;
+  gateway_label: string;
+  api_url: string | null;
+  merchant_id_preview: string | null;
   requires_phone: boolean;
   instructions: string | null;
   is_active: boolean;
@@ -83,18 +93,15 @@ export interface AdminPaymentMethodItem {
   has_credentials: boolean;
 }
 
-export interface PendingDepositItem {
-  id: string;
-  amount: number;
-  currency: "XOF" | "USD";
-  payment_method: string | null;
-  payment_gateway: string | null;
-  gateway_reference: string | null;
-  created_at: string;
-  profiles?: { email: string | null; full_name: string | null } | null;
-}
-
 type AnnouncementItem = Database["public"]["Tables"]["announcements"]["Row"];
+type GatewayChoice = "feexpay" | "fedapay" | "cinetpay" | "custom";
+
+const GATEWAY_DEFAULT_API_URL: Record<GatewayChoice, string> = {
+  feexpay: "https://api-v2.feexpay.me",
+  fedapay: "https://api.fedapay.com/v1",
+  cinetpay: "https://api-checkout.cinetpay.com/v2/payment",
+  custom: "https://api.passerelle.com/v1/checkout",
+};
 
 interface AdminPanelClientProps {
   stats: {
@@ -107,44 +114,46 @@ interface AdminPanelClientProps {
   };
   visitorCountries: VisitorCountryStat[];
   paymentMethods: AdminPaymentMethodItem[];
-  pendingDeposits: PendingDepositItem[];
   announcements: AnnouncementItem[];
   providers: ProviderItem[];
   services: ServiceItem[];
   orders: OrderItem[];
   tickets: TicketItem[];
-  users: UserItem[];
 }
 
 export function AdminPanelClient({
   stats,
   visitorCountries,
   paymentMethods,
-  pendingDeposits,
   announcements,
   providers,
   services,
   orders,
   tickets,
-  users,
 }: AdminPanelClientProps) {
   const router = useRouter();
 
-  // État Ajout Moyen de paiement
+  // État Ajout Passerelle / Moyen de paiement (dépôt instantané automatique)
   const [pmLabel, setPmLabel] = React.useState("");
   const [pmCode, setPmCode] = React.useState("");
-  const [pmGateway, setPmGateway] =
-    React.useState<PaymentGatewayKind>("feexpay");
-  const [pmRequiresPhone, setPmRequiresPhone] = React.useState(true);
-  const [pmInstructions, setPmInstructions] = React.useState("");
-  const [pmApiKey, setPmApiKey] = React.useState("");
-  const [pmShopId, setPmShopId] = React.useState("");
+  const [pmGateway, setPmGateway] = React.useState<GatewayChoice>("feexpay");
+  const [pmApiUrl, setPmApiUrl] = React.useState("");
+  const [pmMerchantId, setPmMerchantId] = React.useState("");
   const [pmSecretKey, setPmSecretKey] = React.useState("");
-  const [pmSiteId, setPmSiteId] = React.useState("");
+  const [pmRequiresPhone, setPmRequiresPhone] = React.useState(true);
   const [pmSaving, setPmSaving] = React.useState(false);
   const [pmFeedback, setPmFeedback] = React.useState<string | null>(null);
   const [pmBusyId, setPmBusyId] = React.useState<string | null>(null);
-  const [depositBusyId, setDepositBusyId] = React.useState<string | null>(null);
+
+  // État Liste utilisateurs (modale « Voir les utilisateurs »)
+  const [usersModalOpen, setUsersModalOpen] = React.useState(false);
+  const [usersList, setUsersList] = React.useState<UserItem[]>([]);
+  const [usersTotal, setUsersTotal] = React.useState(stats.usersCount);
+  const [usersQuery, setUsersQuery] = React.useState("");
+  const [usersPage, setUsersPage] = React.useState(1);
+  const [usersTotalPages, setUsersTotalPages] = React.useState(1);
+  const [usersLoading, setUsersLoading] = React.useState(false);
+  const [usersError, setUsersError] = React.useState<string | null>(null);
 
   // État Annonces clients
   const [annTitle, setAnnTitle] = React.useState("");
@@ -289,6 +298,46 @@ export function AdminPanelClient({
     }
   }
 
+  const loadUsers = React.useCallback(async (q: string, pageNum: number) => {
+    setUsersLoading(true);
+    setUsersError(null);
+    try {
+      const params = new URLSearchParams({
+        page: String(pageNum),
+        limit: "25",
+      });
+      if (q.trim()) params.set("q", q.trim());
+
+      const res = await fetch(`/api/admin/users?${params.toString()}`, {
+        cache: "no-store",
+      });
+      const data = (await res.json()) as {
+        users?: UserItem[];
+        total?: number;
+        page?: number;
+        totalPages?: number;
+        error?: string;
+      };
+      if (!res.ok) {
+        setUsersError(data.error || "Impossible de charger les utilisateurs.");
+        return;
+      }
+      setUsersList(data.users ?? []);
+      setUsersTotal(data.total ?? 0);
+      setUsersPage(data.page ?? 1);
+      setUsersTotalPages(data.totalPages ?? 1);
+    } catch {
+      setUsersError("Erreur réseau.");
+    } finally {
+      setUsersLoading(false);
+    }
+  }, []);
+
+  function handleOpenUsersModal() {
+    setUsersModalOpen(true);
+    void loadUsers(usersQuery, 1);
+  }
+
   async function handleRoleChange(userId: string, role: UserRole) {
     setUpdatingUserId(userId);
     try {
@@ -298,6 +347,9 @@ export function AdminPanelClient({
         body: JSON.stringify({ role }),
       });
       if (res.ok) {
+        setUsersList((prev) =>
+          prev.map((u) => (u.id === userId ? { ...u, role } : u))
+        );
         router.refresh();
       }
     } finally {
@@ -318,11 +370,9 @@ export function AdminPanelClient({
           code: pmCode || undefined,
           gateway: pmGateway,
           requiresPhone: pmRequiresPhone,
-          instructions: pmInstructions || undefined,
-          apiKey: pmApiKey || undefined,
-          shopId: pmShopId || undefined,
+          apiUrl: pmApiUrl || undefined,
+          merchantId: pmMerchantId || undefined,
           secretKey: pmSecretKey || undefined,
-          siteId: pmSiteId || undefined,
         }),
       });
       const data = (await res.json()) as { error?: string };
@@ -332,12 +382,10 @@ export function AdminPanelClient({
       }
       setPmLabel("");
       setPmCode("");
-      setPmInstructions("");
-      setPmApiKey("");
-      setPmShopId("");
+      setPmApiUrl("");
+      setPmMerchantId("");
       setPmSecretKey("");
-      setPmSiteId("");
-      setPmFeedback("Moyen de paiement ajouté et activé.");
+      setPmFeedback("Moyen de paiement / passerelle enregistré(e) et activé(e).");
       router.refresh();
     } finally {
       setPmSaving(false);
@@ -367,23 +415,6 @@ export function AdminPanelClient({
       if (res.ok) router.refresh();
     } finally {
       setPmBusyId(null);
-    }
-  }
-
-  async function handleDepositAction(
-    depositId: string,
-    action: "approve" | "reject"
-  ) {
-    setDepositBusyId(depositId);
-    try {
-      const res = await fetch(`/api/admin/deposits/${depositId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
-      });
-      if (res.ok) router.refresh();
-    } finally {
-      setDepositBusyId(null);
     }
   }
 
@@ -565,10 +596,10 @@ export function AdminPanelClient({
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
               <CreditCard className="size-5 text-violet-600" />
-              Moyens de paiement
+              Passerelles &amp; moyens de paiement
             </CardTitle>
             <CardDescription>
-              Activez, désactivez ou supprimez les moyens de paiement proposés aux clients.
+              Dépôts instantanés automatiques via vos passerelles API connectées.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
@@ -583,23 +614,26 @@ export function AdminPanelClient({
                   className="space-y-2 rounded-lg border border-border p-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
+                    <div className="min-w-0">
                       <p className="font-semibold">{pm.label}</p>
                       <p className="text-xs text-muted-foreground">
-                        Code: <span className="font-mono">{pm.code}</span> • Passerelle:{" "}
-                        <span className="uppercase">{pm.gateway}</span>
-                        {pm.requires_phone ? " • Téléphone requis" : ""}
+                        Passerelle :{" "}
+                        <span className="font-semibold">{pm.gateway_label}</span> • Code :{" "}
+                        <span className="font-mono">{pm.code}</span>
+                        {pm.merchant_id_preview
+                          ? ` • ID : ${pm.merchant_id_preview}`
+                          : ""}
                       </p>
-                      {pm.instructions && (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {pm.instructions}
+                      {pm.api_url && (
+                        <p className="truncate font-mono text-[11px] text-muted-foreground">
+                          {pm.api_url}
                         </p>
                       )}
                     </div>
                     <div className="flex items-center gap-1.5">
                       {pm.has_credentials && (
                         <Badge variant="outline" className="text-[10px]">
-                          Clés perso
+                          Clé API configurée
                         </Badge>
                       )}
                       <Badge variant={pm.is_active ? "default" : "secondary"}>
@@ -630,100 +664,100 @@ export function AdminPanelClient({
                 </div>
               ))
             )}
-
-            {pendingDeposits.length > 0 && (
-              <div className="space-y-2 border-t border-border pt-3">
-                <p className="text-xs font-bold uppercase tracking-wider text-amber-600">
-                  Recharges en attente de validation ({pendingDeposits.length})
-                </p>
-                {pendingDeposits.map((dep) => (
-                  <div
-                    key={dep.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300/60 bg-amber-50/40 p-2.5 text-xs dark:border-amber-700/50 dark:bg-amber-950/20"
-                  >
-                    <div>
-                      <p className="font-semibold">
-                        {formatMoney(Number(dep.amount), dep.currency)} •{" "}
-                        {dep.payment_method || dep.payment_gateway}
-                      </p>
-                      <p className="text-muted-foreground">
-                        {dep.profiles?.email || "Client"} •{" "}
-                        <span className="font-mono">{dep.gateway_reference}</span>
-                      </p>
-                    </div>
-                    <div className="flex gap-1.5">
-                      <Button
-                        size="xs"
-                        disabled={depositBusyId === dep.id}
-                        onClick={() => handleDepositAction(dep.id, "approve")}
-                      >
-                        Valider &amp; Créditer
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        disabled={depositBusyId === dep.id}
-                        onClick={() => handleDepositAction(dep.id, "reject")}
-                      >
-                        Rejeter
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Ajouter un moyen de paiement</CardTitle>
+            <CardTitle className="text-lg">
+              Ajouter une passerelle de paiement
+            </CardTitle>
             <CardDescription>
-              Ajoutez directement une passerelle ou un moyen de paiement manuel sur le site.
+              Connectez une passerelle avec son URL API, son identifiant et sa clé secrète API pour des dépôts instantanés.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleAddPaymentMethod} className="space-y-3">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <Label htmlFor="pm-label">Nom affiché</Label>
+                  <Label htmlFor="pm-label">Nom affiché aux clients</Label>
                   <Input
                     id="pm-label"
                     required
                     value={pmLabel}
                     onChange={(e) => setPmLabel(e.target.value)}
-                    placeholder="Ex: Wave Sénégal / USDT TRC20"
+                    placeholder="Ex: Wave / Orange Money / KkiaPay"
                   />
                 </div>
-                <div className="space-y-1">
-                  <Label htmlFor="pm-code">Code (optionnel)</Label>
-                  <Input
-                    id="pm-code"
-                    value={pmCode}
-                    onChange={(e) => setPmCode(e.target.value)}
-                    placeholder="Ex: wave_sn (auto si vide)"
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label htmlFor="pm-gateway">Passerelle</Label>
                   <select
                     id="pm-gateway"
                     value={pmGateway}
                     onChange={(e) =>
-                      setPmGateway(e.target.value as PaymentGatewayKind)
+                      setPmGateway(e.target.value as GatewayChoice)
                     }
                     className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm font-medium"
                   >
                     <option value="feexpay">FeexPay</option>
                     <option value="fedapay">FedaPay</option>
                     <option value="cinetpay">CinetPay</option>
-                    <option value="manual">Paiement manuel / Direct</option>
+                    <option value="custom">Autre passerelle API</option>
                   </select>
                 </div>
+              </div>
 
+              <div className="space-y-1">
+                <Label htmlFor="pm-api-url">
+                  URL API {pmGateway === "custom" ? "(requis)" : "(optionnel)"}
+                </Label>
+                <Input
+                  id="pm-api-url"
+                  type="url"
+                  required={pmGateway === "custom"}
+                  value={pmApiUrl}
+                  onChange={(e) => setPmApiUrl(e.target.value)}
+                  placeholder={GATEWAY_DEFAULT_API_URL[pmGateway]}
+                />
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="pm-merchant-id">
+                    Identifiant (Shop ID / Site ID / Merchant ID)
+                  </Label>
+                  <Input
+                    id="pm-merchant-id"
+                    value={pmMerchantId}
+                    onChange={(e) => setPmMerchantId(e.target.value)}
+                    placeholder="Ex: 69964f... ou site_id"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="pm-secret-key">
+                    Clé secrète API {pmGateway === "custom" ? "(requis)" : ""}
+                  </Label>
+                  <Input
+                    id="pm-secret-key"
+                    type="password"
+                    required={pmGateway === "custom"}
+                    value={pmSecretKey}
+                    onChange={(e) => setPmSecretKey(e.target.value)}
+                    placeholder="Clé secrète passerelle"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="pm-code">Code interne (optionnel)</Label>
+                  <Input
+                    id="pm-code"
+                    value={pmCode}
+                    onChange={(e) => setPmCode(e.target.value)}
+                    placeholder="Auto-généré si vide"
+                  />
+                </div>
                 <label className="flex cursor-pointer items-center gap-2 pt-6 text-xs font-medium">
                   <input
                     type="checkbox"
@@ -735,57 +769,6 @@ export function AdminPanelClient({
                 </label>
               </div>
 
-              <div className="space-y-1">
-                <Label htmlFor="pm-instructions">
-                  Instructions pour le client (optionnel)
-                </Label>
-                <Input
-                  id="pm-instructions"
-                  value={pmInstructions}
-                  onChange={(e) => setPmInstructions(e.target.value)}
-                  placeholder="Ex: Envoyez au +229... ou suivez la validation"
-                />
-              </div>
-
-              {pmGateway === "feexpay" && (
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <Input
-                    type="password"
-                    value={pmApiKey}
-                    onChange={(e) => setPmApiKey(e.target.value)}
-                    placeholder="Clé API FeexPay (optionnel)"
-                  />
-                  <Input
-                    value={pmShopId}
-                    onChange={(e) => setPmShopId(e.target.value)}
-                    placeholder="Shop ID FeexPay (optionnel)"
-                  />
-                </div>
-              )}
-              {pmGateway === "fedapay" && (
-                <Input
-                  type="password"
-                  value={pmSecretKey}
-                  onChange={(e) => setPmSecretKey(e.target.value)}
-                  placeholder="Clé secrète FedaPay (optionnel)"
-                />
-              )}
-              {pmGateway === "cinetpay" && (
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <Input
-                    type="password"
-                    value={pmApiKey}
-                    onChange={(e) => setPmApiKey(e.target.value)}
-                    placeholder="API Key CinetPay (optionnel)"
-                  />
-                  <Input
-                    value={pmSiteId}
-                    onChange={(e) => setPmSiteId(e.target.value)}
-                    placeholder="Site ID CinetPay (optionnel)"
-                  />
-                </div>
-              )}
-
               {pmFeedback && (
                 <p className="text-xs font-medium text-primary">{pmFeedback}</p>
               )}
@@ -796,7 +779,7 @@ export function AdminPanelClient({
                 ) : (
                   <Plus className="size-4" />
                 )}
-                Enregistrer le moyen de paiement
+                Enregistrer &amp; Activer
               </Button>
             </form>
           </CardContent>
@@ -1151,50 +1134,27 @@ export function AdminPanelClient({
         </CardContent>
       </Card>
 
-      {/* Clients & Revendeurs */}
+      {/* Clients & Revendeurs (regroupés dans « Voir les utilisateurs ») */}
       <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Clients &amp; Revendeurs récents</CardTitle>
-          <CardDescription>
-            Attribuez le rôle <code className="font-mono">reseller</code> ou{" "}
-            <code className="font-mono">admin</code> à vos comptes.
-          </CardDescription>
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Users className="size-5 text-violet-600" />
+              Clients &amp; Utilisateurs inscrits ({stats.usersCount})
+            </CardTitle>
+            <CardDescription>
+              Consultez la liste complète des e-mails inscrits, leur solde et attribuez les rôles <code className="font-mono">reseller</code> ou <code className="font-mono">admin</code>.
+            </CardDescription>
+          </div>
+          <Button
+            type="button"
+            onClick={handleOpenUsersModal}
+            className="shrink-0 gap-2"
+          >
+            <Users className="size-4" />
+            Voir les utilisateurs ({stats.usersCount})
+          </Button>
         </CardHeader>
-        <CardContent className="space-y-2.5 text-sm">
-          {users.length === 0 ? (
-            <p className="text-muted-foreground">Aucun utilisateur inscrit.</p>
-          ) : (
-            users.map((u) => (
-              <div
-                key={u.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3"
-              >
-                <div>
-                  <p className="font-semibold">
-                    {u.full_name || u.email || u.id.slice(0, 8)}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {u.email} • Solde : {formatMoney(Number(u.balance_xof), "XOF")} /{" "}
-                    {formatMoney(Number(u.balance_usd), "USD")}
-                  </p>
-                </div>
-                <select
-                  aria-label={`Rôle pour ${u.email ?? u.id}`}
-                  disabled={updatingUserId === u.id}
-                  value={u.role}
-                  onChange={(e) =>
-                    handleRoleChange(u.id, e.target.value as UserRole)
-                  }
-                  className="h-8 rounded-md border border-input bg-background px-2 text-xs font-medium"
-                >
-                  <option value="customer">customer</option>
-                  <option value="reseller">reseller</option>
-                  <option value="admin">admin</option>
-                </select>
-              </div>
-            ))
-          )}
-        </CardContent>
       </Card>
 
       {/* Tickets Support */}
@@ -1281,6 +1241,124 @@ export function AdminPanelClient({
           )}
         </CardContent>
       </Card>
+
+      {/* Modale Liste des utilisateurs inscrits */}
+      <Dialog
+        open={usersModalOpen}
+        onOpenChange={setUsersModalOpen}
+        contentClassName="max-w-2xl"
+      >
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Users className="size-5 text-violet-600" />
+            Utilisateurs inscrits ({usersTotal})
+          </DialogTitle>
+          <DialogDescription>
+            Recherchez un utilisateur par e-mail ou nom et gérez son rôle.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-3">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void loadUsers(usersQuery, 1);
+            }}
+            className="flex items-center gap-2"
+          >
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="search"
+                value={usersQuery}
+                onChange={(e) => setUsersQuery(e.target.value)}
+                placeholder="Rechercher un e-mail ou nom..."
+                className="pl-9"
+              />
+            </div>
+            <Button type="submit" size="sm" disabled={usersLoading}>
+              Rechercher
+            </Button>
+          </form>
+
+          {usersError && (
+            <p className="text-xs font-medium text-destructive">{usersError}</p>
+          )}
+
+          <div className="max-h-[55dvh] space-y-2 overflow-y-auto pr-1 text-sm">
+            {usersLoading ? (
+              <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted-foreground">
+                <Loader2 className="size-4 animate-spin" />
+                Chargement des utilisateurs...
+              </div>
+            ) : usersList.length === 0 ? (
+              <p className="py-8 text-center text-xs text-muted-foreground">
+                Aucun utilisateur trouvé.
+              </p>
+            ) : (
+              usersList.map((u) => (
+                <div
+                  key={u.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">
+                      {u.email || u.full_name || u.id.slice(0, 8)}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {u.full_name ? `${u.full_name} • ` : ""}
+                      Solde : {formatMoney(Number(u.balance_xof), "XOF")} /{" "}
+                      {formatMoney(Number(u.balance_usd), "USD")} •{" "}
+                      {formatRelativeDate(u.created_at)}
+                    </p>
+                  </div>
+                  <select
+                    aria-label={`Rôle pour ${u.email ?? u.id}`}
+                    disabled={updatingUserId === u.id}
+                    value={u.role}
+                    onChange={(e) =>
+                      handleRoleChange(u.id, e.target.value as UserRole)
+                    }
+                    className="h-8 rounded-md border border-input bg-background px-2 text-xs font-medium"
+                  >
+                    <option value="customer">customer</option>
+                    <option value="reseller">reseller</option>
+                    <option value="admin">admin</option>
+                  </select>
+                </div>
+              ))
+            )}
+          </div>
+
+          {usersTotalPages > 1 && (
+            <div className="flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
+              <span>
+                Page {usersPage} sur {usersTotalPages}
+              </span>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  disabled={usersLoading || usersPage <= 1}
+                  onClick={() => void loadUsers(usersQuery, usersPage - 1)}
+                >
+                  Précédent
+                </Button>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  disabled={usersLoading || usersPage >= usersTotalPages}
+                  onClick={() => void loadUsers(usersQuery, usersPage + 1)}
+                >
+                  Suivant
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      </Dialog>
     </div>
   );
 }

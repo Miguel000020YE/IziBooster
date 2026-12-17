@@ -111,20 +111,28 @@ export async function POST(request: Request) {
     | GatewayConfigOverrides
     | undefined;
   const effectiveGateway = dbMethod?.gateway ?? getActivePaymentGateway();
+  const isCustomApi =
+    Boolean(configOverrides?.customApi) ||
+    (effectiveGateway === "manual" &&
+      Boolean(configOverrides?.apiUrl && (configOverrides?.secretKey || configOverrides?.apiKey)));
+
   const requiresPhone = dbMethod ? dbMethod.requires_phone : paymentMethod !== "card";
+
+  const feexSecret = (configOverrides?.secretKey || configOverrides?.apiKey || "").trim();
+  const feexShop = (configOverrides?.merchantId || configOverrides?.shopId || "").trim();
   const feexPayReady =
     effectiveGateway === "feexpay" &&
-    (Boolean(configOverrides?.apiKey && configOverrides?.shopId) ||
-      isFeexPayConfigured());
+    (Boolean(feexSecret && feexShop) || isFeexPayConfigured());
 
   const gatewayConfigured =
-    effectiveGateway === "manual" ||
+    isCustomApi ||
     feexPayReady ||
     (effectiveGateway === "fedapay" &&
       Boolean(configOverrides?.secretKey || process.env.FEDAPAY_SECRET_KEY)) ||
     (effectiveGateway === "cinetpay" &&
       Boolean(
-        (configOverrides?.apiKey && configOverrides?.siteId) ||
+        ((configOverrides?.secretKey || configOverrides?.apiKey) &&
+          (configOverrides?.merchantId || configOverrides?.siteId)) ||
           (process.env.CINETPAY_API_KEY && process.env.CINETPAY_SITE_ID)
       ));
 
@@ -160,7 +168,7 @@ export async function POST(request: Request) {
     amount,
     currency,
     payment_method: paymentMethod,
-    payment_gateway: effectiveGateway,
+    payment_gateway: isCustomApi ? "custom_api" : effectiveGateway,
     gateway_reference: gatewayReference,
     status: "pending",
     metadata: {
@@ -191,7 +199,9 @@ export async function POST(request: Request) {
       callbackUrl: `${appUrl}/api/webhooks/payment`,
       returnUrl: `${appUrl}/wallet`,
       gatewayOverride: effectiveGateway,
-      configOverrides,
+      configOverrides: isCustomApi
+        ? { ...configOverrides, customApi: true }
+        : configOverrides,
     });
 
     if (checkout.providerReference) {
@@ -232,7 +242,6 @@ export async function POST(request: Request) {
       gateway: checkout.gateway,
       gatewayConfigured,
       mode: checkout.mode,
-      instructions: dbMethod?.instructions ?? null,
     });
   } catch (err) {
     await admin

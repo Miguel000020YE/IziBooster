@@ -97,10 +97,6 @@ export function RechargeModal({
   const [checkingStatus, setCheckingStatus] = React.useState(false);
   const [sandboxRef, setSandboxRef] = React.useState<string | null>(null);
   const [pendingRef, setPendingRef] = React.useState<string | null>(null);
-  const [manualResult, setManualResult] = React.useState<{
-    reference: string;
-    instructions: string | null;
-  } | null>(null);
   const [completedSuccess, setCompletedSuccess] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -187,7 +183,6 @@ export function RechargeModal({
   function resetModalState() {
     setSandboxRef(null);
     setPendingRef(null);
-    setManualResult(null);
     setCompletedSuccess(false);
     setError(null);
   }
@@ -204,7 +199,6 @@ export function RechargeModal({
     setError(null);
     setSandboxRef(null);
     setPendingRef(null);
-    setManualResult(null);
     setCompletedSuccess(false);
 
     const fullPhone = buildFullPhone(countryCode, phoneInput);
@@ -232,8 +226,7 @@ export function RechargeModal({
         status?: "pending" | "completed" | "failed";
         gateway?: string;
         gatewayConfigured?: boolean;
-        mode?: "live" | "sandbox" | "manual";
-        instructions?: string | null;
+        mode?: "live" | "sandbox";
         error?: string;
       };
 
@@ -246,14 +239,6 @@ export function RechargeModal({
         setCompletedSuccess(true);
         onSuccess?.();
         router.refresh();
-        return;
-      }
-
-      if (data.mode === "manual" && data.reference) {
-        setManualResult({
-          reference: data.reference,
-          instructions: data.instructions ?? null,
-        });
         return;
       }
 
@@ -335,31 +320,6 @@ export function RechargeModal({
             onClick={() => handleClose(false)}
           >
             Fermer et continuer
-          </Button>
-        </div>
-      ) : manualResult ? (
-        <div className="space-y-4">
-          <div className="space-y-2 rounded-xl border border-violet-200 bg-violet-50/70 p-4 text-sm dark:border-violet-800/50 dark:bg-violet-950/40">
-            <p className="font-semibold text-violet-800 dark:text-violet-200">
-              Demande enregistrée ({formatMoney(amount, currency)})
-            </p>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              {manualResult.instructions ||
-                "Suivez les instructions du moyen de paiement sélectionné. Votre solde sera crédité dès validation."}
-            </p>
-            <p className="text-[11px] text-muted-foreground">
-              Référence :{" "}
-              <span className="font-mono font-semibold text-foreground">
-                {manualResult.reference}
-              </span>
-            </p>
-          </div>
-          <Button
-            type="button"
-            className="w-full"
-            onClick={() => handleClose(false)}
-          >
-            Compris
           </Button>
         </div>
       ) : pendingRef ? (

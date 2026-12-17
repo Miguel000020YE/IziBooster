@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   fetchFeexPayTransactionStatus,
   isFeexPayConfigured,
+  type GatewayConfigOverrides,
 } from "@/lib/payments/gateway";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -34,7 +35,9 @@ export async function GET(request: Request) {
   const admin = createAdminClient();
   const { data: tx } = await admin
     .from("transactions")
-    .select("id, user_id, status, payment_gateway, gateway_reference, metadata")
+    .select(
+      "id, user_id, status, payment_method, payment_gateway, gateway_reference, metadata"
+    )
     .eq("gateway_reference", reference)
     .eq("user_id", user.id)
     .single();
@@ -58,14 +61,32 @@ export async function GET(request: Request) {
     });
   }
 
-  if (tx.payment_gateway === "feexpay" && isFeexPayConfigured()) {
+  let customKey: string | undefined;
+  let customUrl: string | undefined;
+  if (tx.payment_method) {
+    const { data: pm } = await admin
+      .from("payment_methods")
+      .select("config")
+      .eq("code", tx.payment_method)
+      .maybeSingle();
+    const cfg = (pm?.config ?? undefined) as GatewayConfigOverrides | undefined;
+    customKey = (cfg?.secretKey || cfg?.apiKey || "").trim() || undefined;
+    customUrl = cfg?.apiUrl?.trim() || undefined;
+  }
+
+  if (tx.payment_gateway === "feexpay" && (customKey || isFeexPayConfigured())) {
     const feexpayRef =
       typeof meta.feexpay_reference === "string" ? meta.feexpay_reference : null;
 
     const remote = feexpayRef
-      ? await fetchFeexPayTransactionStatus(feexpayRef)
+      ? await fetchFeexPayTransactionStatus(feexpayRef, {
+          apiKey: customKey,
+          apiUrl: customUrl,
+        })
       : await fetchFeexPayTransactionStatus(reference, {
           byCallbackInfo: true,
+          apiKey: customKey,
+          apiUrl: customUrl,
         });
 
     if (remote.status === "SUCCESSFUL") {

@@ -8,6 +8,7 @@ interface DialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   hideCloseButton?: boolean;
+  contentClassName?: string;
   children: React.ReactNode;
 }
 
@@ -15,6 +16,7 @@ export function Dialog({
   open,
   onOpenChange,
   hideCloseButton = false,
+  contentClassName,
   children,
 }: DialogProps) {
   React.useEffect(() => {
@@ -37,7 +39,12 @@ export function Dialog({
         if (e.target === e.currentTarget) onOpenChange(false);
       }}
     >
-      <div className="relative w-full max-w-md rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-xl animate-in fade-in-0 zoom-in-95 duration-150">
+      <div
+        className={cn(
+          "relative w-full max-w-md rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-xl animate-in fade-in-0 zoom-in-95 duration-150",
+          contentClassName
+        )}
+      >
         {!hideCloseButton && (
           <button
             type="button"

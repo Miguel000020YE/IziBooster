@@ -4,11 +4,14 @@ import type { Currency } from "@/types/database";
 export type PaymentGatewayName = "feexpay" | "fedapay" | "cinetpay";
 
 export interface GatewayConfigOverrides {
+  apiUrl?: string;
+  merchantId?: string;
+  secretKey?: string;
   apiKey?: string;
   shopId?: string;
-  secretKey?: string;
   siteId?: string;
   environment?: string;
+  customApi?: boolean;
 }
 
 export interface CreateCheckoutInput {
@@ -271,14 +274,15 @@ export function parsePaymentWebhookPayload(
  */
 export async function fetchFeexPayTransactionStatus(
   lookupValue: string,
-  options?: { byCallbackInfo?: boolean }
+  options?: { byCallbackInfo?: boolean; apiKey?: string; apiUrl?: string }
 ): Promise<FeexPayStatusResult> {
-  const apiKey = process.env.FEEXPAY_API_KEY?.trim();
+  const apiKey = (options?.apiKey || process.env.FEEXPAY_API_KEY || "").trim();
   if (!apiKey) {
     throw new Error("FEEXPAY_API_KEY manquante.");
   }
 
-  const baseUrl = getFeexPayBaseUrl();
+  const baseUrl =
+    options?.apiUrl?.trim().replace(/\/$/, "") || getFeexPayBaseUrl();
   const query = options?.byCallbackInfo ? "?by=callback_info" : "";
   const url = `${baseUrl}/api/transactions/public/single/status/${encodeURIComponent(lookupValue)}${query}`;
 
@@ -506,16 +510,99 @@ export async function createCheckoutSession(
   const gateway = input.gatewayOverride ?? getActivePaymentGateway();
   const overrides = input.configOverrides;
 
-  if (gateway === "manual") {
+  if (overrides?.customApi || gateway === "manual") {
+    const customUrl = overrides?.apiUrl?.trim();
+    const customSecret = (overrides?.secretKey || overrides?.apiKey || "").trim();
+    const customMerchantId = (
+      overrides?.merchantId ||
+      overrides?.shopId ||
+      overrides?.siteId ||
+      ""
+    ).trim();
+
+    if (!customUrl || !customSecret) {
+      throw new Error(
+        "Cette passerelle nécessite une URL API et une clé secrète API valides dans l'administration."
+      );
+    }
+
+    const res = await fetch(customUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${customSecret}`,
+        "X-Api-Key": customSecret,
+        ...(customMerchantId ? { "X-Merchant-Id": customMerchantId } : {}),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        reference: input.reference,
+        amount: Math.round(input.amount),
+        currency: input.currency,
+        payment_method: input.paymentMethod,
+        merchant_id: customMerchantId || undefined,
+        shop_id: customMerchantId || undefined,
+        phone_number: input.phoneNumber || undefined,
+        customer_email: input.customerEmail,
+        customer_name: input.customerName,
+        callback_url: input.callbackUrl,
+        return_url: input.returnUrl,
+      }),
+    });
+
+    const data = (await res.json().catch(() => ({}))) as {
+      payment_url?: string;
+      checkout_url?: string;
+      url?: string;
+      reference?: string;
+      status?: string;
+      message?: string;
+      error?: string;
+      data?: { payment_url?: string; checkout_url?: string; url?: string; reference?: string };
+    };
+
+    if (!res.ok) {
+      throw new Error(
+        data.message ||
+          data.error ||
+          `Échec initialisation passerelle personnalisée (${res.status})`
+      );
+    }
+
+    const checkoutUrl =
+      data.payment_url ||
+      data.checkout_url ||
+      data.url ||
+      data.data?.payment_url ||
+      data.data?.checkout_url ||
+      data.data?.url;
+
+    const rawStatus = String(data.status ?? "").toUpperCase();
     return {
-      gateway: "manual",
-      status: "pending",
-      mode: "manual",
+      gateway: "feexpay",
+      checkoutUrl,
+      providerReference: data.reference || data.data?.reference,
+      status:
+        rawStatus === "SUCCESSFUL" ||
+        rawStatus === "COMPLETED" ||
+        rawStatus === "APPROVED"
+          ? "completed"
+          : "pending",
+      mode: "live",
     };
   }
 
-  const feexApiKey = (overrides?.apiKey || process.env.FEEXPAY_API_KEY || "").trim();
-  const feexShopId = (overrides?.shopId || process.env.FEEXPAY_SHOP_ID || "").trim();
+  const feexApiKey = (
+    overrides?.secretKey ||
+    overrides?.apiKey ||
+    process.env.FEEXPAY_API_KEY ||
+    ""
+  ).trim();
+  const feexShopId = (
+    overrides?.merchantId ||
+    overrides?.shopId ||
+    process.env.FEEXPAY_SHOP_ID ||
+    ""
+  ).trim();
 
   if (gateway === "feexpay" && feexApiKey && feexShopId) {
     const apiKey = feexApiKey;
@@ -524,9 +611,9 @@ export async function createCheckoutSession(
       .trim()
       .toLowerCase();
     const isSandbox = envFlag === "sandbox" || apiKey.startsWith("test_key_");
-    const baseUrl = isSandbox
-      ? "https://sandbox-api.feexpay.me"
-      : "https://api-v2.feexpay.me";
+    const baseUrl =
+      overrides?.apiUrl?.trim().replace(/\/$/, "") ||
+      (isSandbox ? "https://sandbox-api.feexpay.me" : "https://api-v2.feexpay.me");
     const mode = isSandbox ? "sandbox" : "live";
     const xofAmount =
       input.currency === "USD"
@@ -664,9 +751,11 @@ export async function createCheckoutSession(
   if (gateway === "fedapay" && fedaSecretKey) {
     const isSandbox =
       (overrides?.environment || process.env.FEDAPAY_ENVIRONMENT) !== "live";
-    const baseUrl = isSandbox
-      ? "https://sandbox-api.fedapay.com/v1"
-      : "https://api.fedapay.com/v1";
+    const baseUrl =
+      overrides?.apiUrl?.trim().replace(/\/$/, "") ||
+      (isSandbox
+        ? "https://sandbox-api.fedapay.com/v1"
+        : "https://api.fedapay.com/v1");
 
     const createRes = await fetch(`${baseUrl}/transactions`, {
       method: "POST",
@@ -724,10 +813,22 @@ export async function createCheckoutSession(
     };
   }
 
-  const cinetApiKey = (overrides?.apiKey || process.env.CINETPAY_API_KEY || "").trim();
-  const cinetSiteId = (overrides?.siteId || process.env.CINETPAY_SITE_ID || "").trim();
+  const cinetApiKey = (
+    overrides?.secretKey ||
+    overrides?.apiKey ||
+    process.env.CINETPAY_API_KEY ||
+    ""
+  ).trim();
+  const cinetSiteId = (
+    overrides?.merchantId ||
+    overrides?.siteId ||
+    process.env.CINETPAY_SITE_ID ||
+    ""
+  ).trim();
   if (gateway === "cinetpay" && cinetApiKey && cinetSiteId) {
-    const res = await fetch("https://api-checkout.cinetpay.com/v2/payment", {
+    const cinetUrl =
+      overrides?.apiUrl?.trim() || "https://api-checkout.cinetpay.com/v2/payment";
+    const res = await fetch(cinetUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

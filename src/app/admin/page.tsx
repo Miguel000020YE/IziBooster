@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import {
   AdminPanelClient,
   type AdminPaymentMethodItem,
-  type PendingDepositItem,
   type VisitorCountryStat,
 } from "@/components/admin/admin-panel-client";
 import { AdminSyncButton } from "@/components/admin/admin-sync-button";
@@ -39,6 +38,13 @@ function aggregateVisitorCountries(
     .sort((a, b) => b.visits - a.visits);
 }
 
+function maskMerchantId(raw?: string): string | null {
+  if (!raw || !raw.trim()) return null;
+  const clean = raw.trim();
+  if (clean.length <= 6) return clean;
+  return `${clean.slice(0, 4)}…${clean.slice(-3)}`;
+}
+
 async function AdminContent() {
   const session = await getCurrentUserWithProfile();
 
@@ -69,7 +75,7 @@ async function AdminContent() {
               Administration IziBooster
             </h1>
             <p className="text-sm text-muted-foreground">
-              Gestion des visites, fournisseurs, paiements, annonces, commandes et tickets.
+              Gestion des visites, fournisseurs, passerelles de paiement, annonces, commandes et tickets.
             </p>
           </div>
           <AdminSyncButton />
@@ -89,13 +95,11 @@ async function AdminContent() {
           }}
           visitorCountries={DEMO_VISITOR_COUNTRIES}
           paymentMethods={DEMO_PAYMENT_METHODS}
-          pendingDeposits={[]}
           announcements={DEMO_ANNOUNCEMENTS}
           providers={DEMO_ADMIN_PROVIDERS}
           services={DEMO_ADMIN_SERVICES}
           orders={DEMO_ORDERS}
           tickets={DEMO_TICKETS}
-          users={DEMO_ADMIN_USERS}
         />
       </div>
     );
@@ -115,7 +119,6 @@ async function AdminContent() {
     servicesRes,
     ordersRes,
     ticketsRes,
-    usersRes,
     usersCountRes,
     ordersTotalsRes,
     openTicketsCountRes,
@@ -123,7 +126,6 @@ async function AdminContent() {
     visitsCountRes,
     paymentMethodsRes,
     announcementsRes,
-    pendingDepositsRes,
   ] = await Promise.all([
     admin
       .from("smm_providers")
@@ -146,11 +148,6 @@ async function AdminContent() {
       .select("*")
       .order("created_at", { ascending: false })
       .limit(15),
-    admin
-      .from("profiles")
-      .select("id, email, full_name, role, balance_xof, balance_usd, created_at")
-      .order("created_at", { ascending: false })
-      .limit(20),
     admin.from("profiles").select("id", { count: "exact", head: true }),
     admin
       .from("orders")
@@ -178,15 +175,6 @@ async function AdminContent() {
       .select("*")
       .order("created_at", { ascending: false })
       .limit(20),
-    admin
-      .from("transactions")
-      .select(
-        "id, amount, currency, payment_method, payment_gateway, gateway_reference, created_at, profiles(email, full_name)"
-      )
-      .eq("type", "deposit")
-      .eq("status", "pending")
-      .order("created_at", { ascending: false })
-      .limit(15),
   ]);
 
   const allOrders = ordersTotalsRes.data ?? [];
@@ -198,7 +186,9 @@ async function AdminContent() {
     .reduce((acc, o) => acc + Number(o.amount_charged), 0);
 
   const visitorCountries = aggregateVisitorCountries(visitsRes.data ?? []);
-  const totalVisits = visitsCountRes.count ?? visitorCountries.reduce((a, b) => a + b.visits, 0);
+  const totalVisits =
+    visitsCountRes.count ??
+    visitorCountries.reduce((a, b) => a + b.visits, 0);
 
   const paymentMethods: AdminPaymentMethodItem[] = (
     paymentMethodsRes.data ?? []
@@ -207,23 +197,38 @@ async function AdminContent() {
       pm.config && typeof pm.config === "object" && !Array.isArray(pm.config)
         ? (pm.config as Record<string, unknown>)
         : {};
+    const isCustom = Boolean(cfg.customApi) || pm.gateway === "manual";
+    const rawGatewayLabel = isCustom
+      ? "Passerelle API"
+      : pm.gateway === "feexpay"
+        ? "FeexPay"
+        : pm.gateway === "fedapay"
+          ? "FedaPay"
+          : "CinetPay";
+
+    const merchantId =
+      (typeof cfg.merchantId === "string" && cfg.merchantId) ||
+      (typeof cfg.shopId === "string" && cfg.shopId) ||
+      (typeof cfg.siteId === "string" && cfg.siteId) ||
+      undefined;
+
     return {
       id: pm.id,
       code: pm.code,
       label: pm.label,
       gateway: pm.gateway,
+      gateway_label: rawGatewayLabel,
+      api_url: typeof cfg.apiUrl === "string" ? cfg.apiUrl : null,
+      merchant_id_preview: maskMerchantId(merchantId),
       requires_phone: pm.requires_phone,
       instructions: pm.instructions,
       is_active: pm.is_active,
       sort_order: pm.sort_order,
-      has_credentials: Object.keys(cfg).length > 0,
+      has_credentials: Boolean(cfg.secretKey || cfg.apiKey),
     };
   });
 
   const announcements: AnnouncementRow[] = announcementsRes.data ?? [];
-  const pendingDeposits: PendingDepositItem[] = (
-    pendingDepositsRes.data ?? []
-  ) as unknown as PendingDepositItem[];
 
   return (
     <div className="space-y-8">
@@ -233,7 +238,7 @@ async function AdminContent() {
             Administration IziBooster
           </h1>
           <p className="text-sm text-muted-foreground">
-            Gestion des visites, fournisseurs, paiements, annonces, commandes et tickets.
+            Gestion des visites, fournisseurs, passerelles de paiement, annonces, commandes et tickets.
           </p>
         </div>
         <AdminSyncButton />
@@ -250,13 +255,11 @@ async function AdminContent() {
         }}
         visitorCountries={visitorCountries}
         paymentMethods={paymentMethods}
-        pendingDeposits={pendingDeposits}
         announcements={announcements}
         providers={providersRes.data ?? []}
         services={servicesRes.data ?? []}
         orders={ordersRes.data ?? []}
         tickets={ticketsRes.data ?? []}
-        users={usersRes.data ?? []}
       />
     </div>
   );

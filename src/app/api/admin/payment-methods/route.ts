@@ -3,11 +3,13 @@ import { requireAdminApi } from "@/lib/auth/admin-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { PaymentGatewayKind } from "@/types/database";
 
-const VALID_GATEWAYS = new Set<PaymentGatewayKind>([
+type GatewayChoice = "feexpay" | "fedapay" | "cinetpay" | "custom";
+
+const VALID_CHOICES = new Set<GatewayChoice>([
   "feexpay",
   "fedapay",
   "cinetpay",
-  "manual",
+  "custom",
 ]);
 
 function slugifyCode(raw: string): string {
@@ -27,13 +29,11 @@ export async function POST(request: Request) {
   let body: {
     label?: string;
     code?: string;
-    gateway?: PaymentGatewayKind;
+    gateway?: GatewayChoice;
     requiresPhone?: boolean;
-    instructions?: string;
-    apiKey?: string;
-    shopId?: string;
+    apiUrl?: string;
+    merchantId?: string;
     secretKey?: string;
-    siteId?: string;
     environment?: string;
     sortOrder?: number;
   };
@@ -45,8 +45,12 @@ export async function POST(request: Request) {
   }
 
   const label = body.label?.trim() ?? "";
-  const gateway = body.gateway ?? "manual";
+  const choice: GatewayChoice =
+    body.gateway && VALID_CHOICES.has(body.gateway) ? body.gateway : "feexpay";
   const code = slugifyCode(body.code?.trim() || label);
+  const apiUrl = body.apiUrl?.trim() ?? "";
+  const merchantId = body.merchantId?.trim() ?? "";
+  const secretKey = body.secretKey?.trim() ?? "";
 
   if (label.length < 2 || !code) {
     return NextResponse.json(
@@ -55,18 +59,37 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!VALID_GATEWAYS.has(gateway)) {
+  if (apiUrl && !/^https?:\/\/.+/i.test(apiUrl)) {
     return NextResponse.json(
-      { error: "Passerelle de paiement invalide." },
+      { error: "L'URL API doit commencer par http:// ou https://." },
       { status: 400 }
     );
   }
 
-  const config: Record<string, string> = {};
-  if (body.apiKey?.trim()) config.apiKey = body.apiKey.trim();
-  if (body.shopId?.trim()) config.shopId = body.shopId.trim();
-  if (body.secretKey?.trim()) config.secretKey = body.secretKey.trim();
-  if (body.siteId?.trim()) config.siteId = body.siteId.trim();
+  if (choice === "custom" && (!apiUrl || !secretKey)) {
+    return NextResponse.json(
+      {
+        error:
+          "Pour une passerelle personnalisée, l'URL API et la clé secrète API sont requises.",
+      },
+      { status: 400 }
+    );
+  }
+
+  const dbGateway: PaymentGatewayKind = choice === "custom" ? "manual" : choice;
+
+  const config: Record<string, string | boolean> = {};
+  if (choice === "custom") config.customApi = true;
+  if (apiUrl) config.apiUrl = apiUrl;
+  if (merchantId) {
+    config.merchantId = merchantId;
+    config.shopId = merchantId;
+    config.siteId = merchantId;
+  }
+  if (secretKey) {
+    config.secretKey = secretKey;
+    config.apiKey = secretKey;
+  }
   if (body.environment?.trim()) config.environment = body.environment.trim();
 
   const admin = createAdminClient();
@@ -75,9 +98,9 @@ export async function POST(request: Request) {
     .insert({
       code,
       label,
-      gateway,
-      requires_phone: body.requiresPhone ?? gateway !== "manual",
-      instructions: body.instructions?.trim() || null,
+      gateway: dbGateway,
+      requires_phone: body.requiresPhone ?? true,
+      instructions: null,
       config,
       is_active: true,
       sort_order: Number.isFinite(body.sortOrder) ? Number(body.sortOrder) : 50,
