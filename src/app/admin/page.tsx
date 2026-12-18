@@ -21,7 +21,10 @@ import {
   DEMO_VISITOR_COUNTRIES,
 } from "@/lib/demo-preview-data";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isServerEmailConfigured } from "@/lib/email/send-email";
+import {
+  getAdminSenderEmail,
+  isServerEmailConfigured,
+} from "@/lib/email/send-email";
 import type { Database } from "@/types/database";
 
 type AnnouncementRow = Database["public"]["Tables"]["announcements"]["Row"];
@@ -102,6 +105,7 @@ async function AdminContent() {
           orders={DEMO_ORDERS}
           tickets={DEMO_TICKETS}
           emailConfigured
+          senderEmail={getAdminSenderEmail()}
         />
       </div>
     );
@@ -263,6 +267,7 @@ async function AdminContent() {
         orders={ordersRes.data ?? []}
         tickets={ticketsRes.data ?? []}
         emailConfigured={isServerEmailConfigured()}
+        senderEmail={getAdminSenderEmail()}
       />
     </div>
   );

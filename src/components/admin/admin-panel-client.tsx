@@ -124,6 +124,7 @@ interface AdminPanelClientProps {
   orders: OrderItem[];
   tickets: TicketItem[];
   emailConfigured?: boolean;
+  senderEmail?: string;
 }
 
 export function AdminPanelClient({
@@ -136,6 +137,7 @@ export function AdminPanelClient({
   orders,
   tickets,
   emailConfigured = false,
+  senderEmail = "IziBooster <roblonde@izibooster.site>",
 }: AdminPanelClientProps) {
   const router = useRouter();
 
@@ -1473,6 +1475,10 @@ export function AdminPanelClient({
             <span className="font-semibold text-foreground">
               {contactUser?.full_name ? `${contactUser.full_name} — ` : ""}
               {contactUser?.email ?? "E-mail indisponible"}
+            </span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              Expéditeur :{" "}
+              <span className="font-mono text-foreground">{senderEmail}</span>
             </span>
           </DialogDescription>
         </DialogHeader>

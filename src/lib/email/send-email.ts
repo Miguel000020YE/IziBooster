@@ -48,6 +48,18 @@ function buildHtmlBody(recipientName: string | null | undefined, message: string
   `.trim();
 }
 
+export const DEFAULT_ADMIN_SENDER_EMAIL = "roblonde@izibooster.site";
+
+export function getAdminSenderEmail(): string {
+  const fromEnv = process.env.EMAIL_FROM?.trim();
+  if (fromEnv) return fromEnv;
+  const smtpUser = process.env.SMTP_USER?.trim();
+  if (smtpUser && smtpUser.includes("@")) {
+    return `IziBooster <${smtpUser}>`;
+  }
+  return `IziBooster <${DEFAULT_ADMIN_SENDER_EMAIL}>`;
+}
+
 export function isServerEmailConfigured(): boolean {
   const hasResend = Boolean(process.env.RESEND_API_KEY?.trim());
   const hasSmtp = Boolean(
@@ -62,10 +74,7 @@ export async function sendAdminEmail(
   input: SendEmailInput
 ): Promise<SendEmailResult> {
   const resendKey = process.env.RESEND_API_KEY?.trim();
-  const fromAddress =
-    process.env.EMAIL_FROM?.trim() ||
-    process.env.SMTP_USER?.trim() ||
-    "IziBooster <support@izibooster.site>";
+  const fromAddress = getAdminSenderEmail();
   const html = buildHtmlBody(input.recipientName, input.message);
 
   if (resendKey) {
