@@ -21,6 +21,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { SignOutConfirmDialog } from "@/components/auth/sign-out-confirm-dialog";
+import { ContactForm } from "@/components/contact/contact-form";
 import { FAQS } from "@/components/faq-accordion";
 import { useAppPreferences } from "@/components/providers/app-preferences";
 import { Badge } from "@/components/ui/badge";
@@ -732,8 +733,8 @@ export function MorePageClient({
           </DialogTitle>
           <DialogDescription>
             {locale === "fr"
-              ? "Contactez notre équipe ou écrivez à support@izibooster.site."
-              : "Contact our team or write to support@izibooster.site."}
+              ? "Envoyez-nous un message ici (ou écrivez à roblonde@izibooster.site)."
+              : "Send us a message here (or write to roblonde@izibooster.site)."}
           </DialogDescription>
         </DialogHeader>
 
@@ -796,16 +797,30 @@ export function MorePageClient({
                 {ticketSubmitting && (
                   <Loader2 className="mr-2 size-4 animate-spin" />
                 )}
-                {locale === "fr" ? "Envoyer le ticket" : "Send ticket"}
+                {locale === "fr" ? "Envoyer le message" : "Send message"}
               </Button>
             </form>
           ) : (
-            <p className="text-sm text-muted-foreground">
-              {locale === "fr"
-                ? "Écrivez-nous à support@izibooster.site ou connectez-vous pour ouvrir un ticket."
-                : "Write to support@izibooster.site or sign in to open a ticket."}
-            </p>
+            <ContactForm compact />
           )}
+
+          <div className="flex items-center justify-between border-t border-border pt-3 text-xs">
+            <a
+              href="mailto:roblonde@izibooster.site"
+              className="font-semibold text-violet-700 hover:underline dark:text-violet-300"
+            >
+              roblonde@izibooster.site
+            </a>
+            <Link
+              href="/contact"
+              onClick={() => setSupportOpen(false)}
+              className="font-semibold text-violet-700 hover:underline dark:text-violet-300"
+            >
+              {locale === "fr"
+                ? "Ouvrir la page Contact →"
+                : "Open Contact page →"}
+            </Link>
+          </div>
 
           {tickets.length > 0 && (
             <div className="space-y-2 border-t border-border pt-3">

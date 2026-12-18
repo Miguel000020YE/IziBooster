@@ -28,11 +28,18 @@ export async function Footer() {
           <p className="text-xs text-[#625b7a] dark:text-[#c7bfe3]">
             Support :{" "}
             <a
-              href="mailto:support@izibooster.site"
+              href="mailto:roblonde@izibooster.site"
               className="font-semibold text-violet-700 hover:underline dark:text-violet-300"
             >
-              support@izibooster.site
+              roblonde@izibooster.site
             </a>
+            {" · "}
+            <Link
+              href="/contact"
+              className="font-semibold text-violet-700 hover:underline dark:text-violet-300"
+            >
+              Nous contacter →
+            </Link>
           </p>
         </div>
 

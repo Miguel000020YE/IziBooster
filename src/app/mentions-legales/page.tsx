@@ -15,7 +15,7 @@ const SECTIONS: LegalSection[] = [
     title: "Éditeur de la plateforme",
     paragraphs: [
       "Le site https://www.izibooster.site est édité par l'équipe IziBooster, plateforme SaaS spécialisée dans les services de visibilité digitale et l'automatisation de campagnes sur les réseaux sociaux.",
-      "Adresse de contact officielle : support@izibooster.site.",
+      "Adresse de contact officielle : roblonde@izibooster.site (formulaire disponible sur /contact).",
     ],
   },
   {

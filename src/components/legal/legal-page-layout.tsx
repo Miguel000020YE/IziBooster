@@ -143,19 +143,26 @@ export function LegalPageLayout({
             <p className="text-xs text-[#5b5478] dark:text-[#c7bfe3]">
               Contactez notre équipe à{" "}
               <a
-                href="mailto:support@izibooster.site"
+                href="mailto:roblonde@izibooster.site"
                 className="font-semibold text-violet-700 hover:underline dark:text-violet-300"
               >
-                support@izibooster.site
+                roblonde@izibooster.site
               </a>{" "}
-              ou depuis votre espace client.
+              ou depuis notre{" "}
+              <Link
+                href="/contact"
+                className="font-semibold text-violet-700 hover:underline dark:text-violet-300"
+              >
+                formulaire de contact
+              </Link>
+              .
             </p>
           </div>
           <Link
-            href="/#commander"
+            href="/contact"
             className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-violet-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-violet-700"
           >
-            Accéder au site
+            Nous contacter
             <ArrowRight className="size-3.5" />
           </Link>
         </div>

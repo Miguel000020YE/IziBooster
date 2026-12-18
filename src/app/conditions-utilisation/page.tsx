@@ -52,7 +52,7 @@ const SECTIONS: LegalSection[] = [
   {
     title: "Modifications et contact",
     paragraphs: [
-      "IziBooster peut mettre à jour les présentes Conditions d'utilisation afin de refléter les évolutions légales ou techniques du service. Pour toute question, contactez le support à support@izibooster.site.",
+      "IziBooster peut mettre à jour les présentes Conditions d'utilisation afin de refléter les évolutions légales ou techniques du service. Pour toute question, contactez le support via /contact ou à roblonde@izibooster.site.",
     ],
   },
 ];

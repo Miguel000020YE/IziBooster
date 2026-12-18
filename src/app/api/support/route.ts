@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sendInboundContactEmail } from "@/lib/email/send-email";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -89,5 +90,25 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.json({ ticket: data }, { status: 201 });
+  let emailNotified = false;
+  if (user.email) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("full_name")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const mailResult = await sendInboundContactEmail({
+      senderName: profile?.full_name ?? null,
+      senderEmail: user.email,
+      subject,
+      message,
+      orderIds,
+      userId: user.id,
+      source: "Ticket support client",
+    });
+    emailNotified = mailResult.ok;
+  }
+
+  return NextResponse.json({ ticket: data, emailNotified }, { status: 201 });
 }

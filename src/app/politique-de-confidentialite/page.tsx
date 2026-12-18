@@ -59,7 +59,7 @@ const SECTIONS: LegalSection[] = [
     title: "Durée de conservation et droits des utilisateurs",
     paragraphs: [
       "Vos données de compte sont conservées tant que votre compte reste actif. Conformément aux réglementations sur la protection des données personnelles, vous disposez d'un droit d'accès, de rectification, d'exportation et de suppression intégrale de votre compte et de vos données.",
-      "Pour exercer ces droits ou demander la suppression immédiate de votre compte, écrivez-nous à support@izibooster.site : votre demande est traitée sous 48 heures ouvrées.",
+      "Pour exercer ces droits ou demander la suppression immédiate de votre compte, écrivez-nous via /contact ou à roblonde@izibooster.site : votre demande est traitée sous 48 heures ouvrées.",
     ],
   },
 ];

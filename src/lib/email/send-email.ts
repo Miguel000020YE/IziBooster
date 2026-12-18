@@ -63,6 +63,16 @@ export function getAdminSenderEmail(): string {
   return `IziBooster <${DEFAULT_ADMIN_SENDER_EMAIL}>`;
 }
 
+export function getAdminContactInboxEmail(): string {
+  const contactEnv = process.env.ADMIN_CONTACT_EMAIL?.trim();
+  if (contactEnv) return contactEnv;
+  const smtpUser = process.env.SMTP_USER?.trim();
+  if (smtpUser && smtpUser.includes("@")) {
+    return smtpUser;
+  }
+  return DEFAULT_ADMIN_SENDER_EMAIL;
+}
+
 export function isServerEmailConfigured(): boolean {
   const hasResend = Boolean(process.env.RESEND_API_KEY?.trim());
   const hasSmtp = Boolean(
@@ -266,6 +276,182 @@ export async function sendAdminEmail(
       });
 
       return { ok: true, provider: "smtp", savedToSentFolder };
+    } catch (err) {
+      return {
+        ok: false,
+        code: "send_failed",
+        error:
+          err instanceof Error ? err.message : "Échec d'envoi SMTP.",
+      };
+    }
+  }
+
+  return {
+    ok: false,
+    code: "not_configured",
+    error:
+      "Aucun service d'envoi serveur (SMTP ou Resend) n'est encore configuré dans Vercel.",
+  };
+}
+
+export interface InboundContactInput {
+  senderName?: string | null;
+  senderEmail: string;
+  subject: string;
+  message: string;
+  orderIds?: string | null;
+  userId?: string | null;
+  source?: string;
+}
+
+function buildInboundContactHtml(input: InboundContactInput): string {
+  const rows = [
+    ["Expéditeur", input.senderName?.trim() || "Visiteur / Client"],
+    ["E-mail de réponse", input.senderEmail],
+    input.orderIds?.trim()
+      ? ["Commande(s)", input.orderIds.trim()]
+      : null,
+    input.userId ? ["ID compte", input.userId] : null,
+    input.source ? ["Origine", input.source] : null,
+  ].filter(Boolean) as Array<[string, string]>;
+
+  const metaHtml = rows
+    .map(
+      ([k, v]) =>
+        `<tr><td style="padding:4px 8px 4px 0;font-weight:600;color:#625b7a;white-space:nowrap;">${escapeHtml(
+          k
+        )} :</td><td style="padding:4px 0;color:#120d26;">${escapeHtml(v)}</td></tr>`
+    )
+    .join("");
+
+  const paragraphs = input.message
+    .split(/\r?\n/)
+    .map((line) =>
+      line.trim()
+        ? `<p style="margin:0 0 10px;">${escapeHtml(line)}</p>`
+        : "<br />"
+    )
+    .join("");
+
+  return `
+    <div style="font-family:Arial,Helvetica,sans-serif;background:#f7f4ff;padding:24px;color:#120d26;">
+      <div style="max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #e9d5ff;border-radius:16px;padding:24px;">
+        <div style="font-weight:800;font-size:18px;margin-bottom:12px;color:#120d26;">
+          Izi<span style="color:#7c3aed;">Booster</span> — Nouveau message utilisateur
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;background:#faf8ff;border-radius:10px;padding:10px;">
+          ${metaHtml}
+        </table>
+        <p style="margin:0 0 8px;font-weight:700;font-size:14px;color:#120d26;">
+          Sujet : ${escapeHtml(input.subject)}
+        </p>
+        <div style="font-size:14px;line-height:1.6;color:#332b4d;border-top:1px solid #ede9fe;padding-top:12px;">
+          ${paragraphs}
+        </div>
+        <hr style="border:none;border-top:1px solid #ede9fe;margin:20px 0;" />
+        <p style="margin:0;font-size:12px;color:#625b7a;">
+          Cliquez simplement sur « Répondre » pour écrire directement à ${escapeHtml(input.senderEmail)}.
+        </p>
+      </div>
+    </div>
+  `.trim();
+}
+
+export async function sendInboundContactEmail(
+  input: InboundContactInput
+): Promise<SendEmailResult> {
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+  const fromAddress = getAdminSenderEmail();
+  const adminInbox = getAdminContactInboxEmail();
+  const mailSubject = `[Contact IziBooster] ${input.subject}`;
+  const textBody = [
+    `Nouveau message reçu sur IziBooster`,
+    `Expéditeur : ${input.senderName?.trim() || "Visiteur / Client"} <${input.senderEmail}>`,
+    input.orderIds?.trim() ? `Commande(s) : ${input.orderIds.trim()}` : null,
+    input.userId ? `ID compte : ${input.userId}` : null,
+    `Sujet : ${input.subject}`,
+    "",
+    input.message,
+  ]
+    .filter((v) => v !== null)
+    .join("\n");
+  const html = buildInboundContactHtml(input);
+
+  if (resendKey) {
+    try {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: fromAddress,
+          to: [adminInbox],
+          reply_to: input.senderEmail,
+          subject: mailSubject,
+          text: textBody,
+          html,
+        }),
+      });
+
+      const data = (await res.json().catch(() => ({}))) as {
+        message?: string;
+        error?: string;
+      };
+
+      if (!res.ok) {
+        return {
+          ok: false,
+          code: "send_failed",
+          error:
+            data.message || data.error || `Échec Resend (${res.status}).`,
+        };
+      }
+
+      return { ok: true, provider: "resend", savedToSentFolder: false };
+    } catch (err) {
+      return {
+        ok: false,
+        code: "send_failed",
+        error:
+          err instanceof Error ? err.message : "Erreur réseau Resend.",
+      };
+    }
+  }
+
+  const smtpHost = process.env.SMTP_HOST?.trim();
+  const smtpUser = process.env.SMTP_USER?.trim();
+  const smtpPass = process.env.SMTP_PASS?.trim();
+  const smtpPort = Number.parseInt(process.env.SMTP_PORT || "587", 10) || 587;
+  const smtpSecure =
+    process.env.SMTP_SECURE?.trim().toLowerCase() === "true" ||
+    smtpPort === 465;
+
+  if (smtpHost && smtpUser && smtpPass) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpSecure,
+        auth: {
+          user: smtpUser,
+          pass: smtpPass,
+        },
+      });
+
+      await transporter.sendMail({
+        from: fromAddress,
+        to: adminInbox,
+        replyTo: input.senderName?.trim()
+          ? `"${input.senderName.trim().replace(/"/g, "")}" <${input.senderEmail}>`
+          : input.senderEmail,
+        subject: mailSubject,
+        text: textBody,
+        html,
+      });
+
+      return { ok: true, provider: "smtp", savedToSentFolder: false };
     } catch (err) {
       return {
         ok: false,

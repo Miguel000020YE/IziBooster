@@ -57,7 +57,7 @@ const SECTIONS: LegalSection[] = [
   {
     title: "Service client et médiation",
     paragraphs: [
-      "Notre support est joignable via le système de tickets intégré à votre tableau de bord ou par courriel à support@izibooster.site pour examiner toute commande sous 24 heures ouvrées.",
+      "Notre support est joignable via le système de tickets intégré à votre tableau de bord, via la page /contact ou par courriel à roblonde@izibooster.site pour examiner toute commande sous 24 heures ouvrées.",
     ],
   },
 ];

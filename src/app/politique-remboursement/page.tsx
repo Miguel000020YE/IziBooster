@@ -24,7 +24,7 @@ const SECTIONS: LegalSection[] = [
   {
     title: "Recharges de portefeuille et litiges de paiement",
     paragraphs: [
-      "Si un paiement a été débité mais n'apparaît pas encore dans votre portefeuille après 5 minutes, contactez immédiatement support@izibooster.site avec votre référence de transaction afin que notre équipe vérifie et crédite votre solde.",
+      "Si un paiement a été débité mais n'apparaît pas encore dans votre portefeuille après 5 minutes, contactez immédiatement notre support via /contact ou à roblonde@izibooster.site avec votre référence de transaction afin que notre équipe vérifie et crédite votre solde.",
       "Les dépôts crédités et disponibles sur le portefeuille sont utilisables librement sur tout le catalogue IziBooster.",
     ],
   },
