@@ -13,6 +13,7 @@ import {
   Loader2,
   LogIn,
   LogOut,
+  Mail,
   MessageSquare,
   Monitor,
   Moon,
@@ -387,8 +388,25 @@ export function MorePageClient({
         </button>
       </section>
 
-      {/* Groupe 3 : Aide et support, Questions fréquentes */}
+      {/* Groupe 3 : Contacter, Aide et support, Questions fréquentes */}
       <section className={cardGroupClass}>
+        <Link href="/contact" className={rowClass}>
+          <div className="flex min-w-0 items-center gap-3">
+            <div className={iconBoxClass}>
+              <Mail className="size-4.5" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-[#120d26] dark:text-foreground">
+                {locale === "fr" ? "Contacter l'équipe" : "Contact us"}
+              </p>
+              <p className="truncate text-xs text-[#625b7a] dark:text-muted-foreground">
+                roblonde@izibooster.site
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="size-4 shrink-0 text-[#8c85a6]" />
+        </Link>
+
         <button
           type="button"
           onClick={() => setSupportOpen(true)}
@@ -804,7 +822,7 @@ export function MorePageClient({
             <ContactForm compact />
           )}
 
-          <div className="flex items-center justify-between border-t border-border pt-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs">
             <a
               href="mailto:roblonde@izibooster.site"
               className="font-semibold text-violet-700 hover:underline dark:text-violet-300"

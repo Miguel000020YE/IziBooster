@@ -28,7 +28,7 @@ export default async function ContactPage() {
     <div className="flex min-h-screen flex-col">
       <NavbarServer />
 
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 pt-8 pb-24 sm:px-6 sm:pt-10 lg:pb-10">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <Link

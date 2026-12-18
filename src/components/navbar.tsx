@@ -9,6 +9,7 @@ import {
   Globe,
   List,
   LogOut,
+  Mail,
   Menu,
   Plus,
   Rocket,
@@ -127,6 +128,12 @@ export function Navbar({
       match: "/more",
       label: locale === "fr" ? "Plus" : "More",
       icon: Menu,
+    },
+    {
+      href: "/contact",
+      match: "/contact",
+      label: "Contact",
+      icon: Mail,
     },
   ];
 
@@ -284,6 +291,19 @@ export function Navbar({
                   </span>
                 </Link>
 
+                <Link
+                  href="/contact"
+                  aria-label={locale === "fr" ? "Contacter le support" : "Contact support"}
+                  title={locale === "fr" ? "Contacter le support" : "Contact support"}
+                  className={`inline-flex size-8 items-center justify-center rounded-full border transition-colors lg:hidden ${
+                    pathname.startsWith("/contact")
+                      ? "border-violet-600 bg-violet-600 text-white"
+                      : "border-violet-200 bg-white text-[#4b4466] hover:border-violet-400 hover:text-violet-700 dark:border-violet-800/60 dark:bg-[#221b38] dark:text-[#c7bfe3]"
+                  }`}
+                >
+                  <Mail className="size-3.5" />
+                </Link>
+
                 {languageSwitcher}
 
                 <button
@@ -299,6 +319,19 @@ export function Navbar({
               </>
             ) : (
               <>
+                <Link
+                  href="/contact"
+                  aria-label={locale === "fr" ? "Contact" : "Contact"}
+                  title={locale === "fr" ? "Contacter le support" : "Contact support"}
+                  className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-2 text-[11px] font-semibold transition-colors sm:h-9 sm:px-3 sm:text-xs ${
+                    pathname.startsWith("/contact")
+                      ? "border-violet-600 bg-violet-50 text-violet-700 dark:bg-violet-950/70 dark:text-violet-200"
+                      : "border-violet-200 bg-white text-[#4b4466] hover:border-violet-400 hover:text-violet-700 dark:border-violet-800/60 dark:bg-[#221b38] dark:text-[#c7bfe3]"
+                  }`}
+                >
+                  <Mail className="size-3.5 text-violet-600 dark:text-violet-400" />
+                  <span className="hidden sm:inline">Contact</span>
+                </Link>
                 <Link
                   href="/connexion"
                   className="inline-flex h-8 items-center rounded-full border border-violet-200 bg-white px-2.5 text-[11px] font-semibold text-[#120d26] transition-colors hover:border-violet-400 hover:bg-violet-50 sm:h-9 sm:px-3.5 sm:text-xs dark:border-violet-800/60 dark:bg-[#221b38] dark:text-white"
