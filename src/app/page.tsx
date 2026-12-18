@@ -1,5 +1,7 @@
+import Link from "next/link";
 import {
   CheckCircle2,
+  Mail,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
@@ -106,6 +108,18 @@ async function HomeMain({
           walletBalanceUsd={Number(session.profile?.balance_usd ?? 0)}
         />
       </section>
+
+      {!isAuthenticated && (
+        <div className="flex justify-center">
+          <Link
+            href="/contact"
+            className="inline-flex items-center gap-2 rounded-full border border-violet-200 bg-white/90 px-4 py-2 text-xs font-semibold text-violet-700 shadow-xs transition-colors hover:border-violet-400 hover:bg-violet-50 dark:border-violet-800/60 dark:bg-[#1e1830] dark:text-violet-300"
+          >
+            <Mail className="size-3.5" />
+            Une question ? Contacter l&apos;équipe →
+          </Link>
+        </div>
+      )}
     </main>
   );
 }

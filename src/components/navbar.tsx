@@ -295,7 +295,7 @@ export function Navbar({
                   href="/contact"
                   aria-label={locale === "fr" ? "Contacter le support" : "Contact support"}
                   title={locale === "fr" ? "Contacter le support" : "Contact support"}
-                  className={`inline-flex size-8 items-center justify-center rounded-full border transition-colors lg:hidden ${
+                  className={`hidden size-8 items-center justify-center rounded-full border transition-colors sm:inline-flex lg:hidden ${
                     pathname.startsWith("/contact")
                       ? "border-violet-600 bg-violet-600 text-white"
                       : "border-violet-200 bg-white text-[#4b4466] hover:border-violet-400 hover:text-violet-700 dark:border-violet-800/60 dark:bg-[#221b38] dark:text-[#c7bfe3]"
@@ -323,14 +323,14 @@ export function Navbar({
                   href="/contact"
                   aria-label={locale === "fr" ? "Contact" : "Contact"}
                   title={locale === "fr" ? "Contacter le support" : "Contact support"}
-                  className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-2 text-[11px] font-semibold transition-colors sm:h-9 sm:px-3 sm:text-xs ${
+                  className={`hidden h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors sm:inline-flex ${
                     pathname.startsWith("/contact")
                       ? "border-violet-600 bg-violet-50 text-violet-700 dark:bg-violet-950/70 dark:text-violet-200"
                       : "border-violet-200 bg-white text-[#4b4466] hover:border-violet-400 hover:text-violet-700 dark:border-violet-800/60 dark:bg-[#221b38] dark:text-[#c7bfe3]"
                   }`}
                 >
                   <Mail className="size-3.5 text-violet-600 dark:text-violet-400" />
-                  <span className="hidden sm:inline">Contact</span>
+                  <span>Contact</span>
                 </Link>
                 <Link
                   href="/connexion"
