@@ -3,18 +3,22 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
+  ArrowLeft,
   Check,
   CreditCard,
   Download,
+  ExternalLink,
   Eye,
   Globe,
   HelpCircle,
   Loader2,
+  Mail,
   Megaphone,
   Plus,
   RefreshCw,
   Save,
   Search,
+  Send,
   ShoppingBag,
   Trash2,
   Users,
@@ -119,6 +123,7 @@ interface AdminPanelClientProps {
   services: ServiceItem[];
   orders: OrderItem[];
   tickets: TicketItem[];
+  emailConfigured?: boolean;
 }
 
 export function AdminPanelClient({
@@ -130,6 +135,7 @@ export function AdminPanelClient({
   services,
   orders,
   tickets,
+  emailConfigured = false,
 }: AdminPanelClientProps) {
   const router = useRouter();
 
@@ -154,6 +160,18 @@ export function AdminPanelClient({
   const [usersTotalPages, setUsersTotalPages] = React.useState(1);
   const [usersLoading, setUsersLoading] = React.useState(false);
   const [usersError, setUsersError] = React.useState<string | null>(null);
+
+  // État Modale Contacter un utilisateur par e-mail
+  const [contactUser, setContactUser] = React.useState<UserItem | null>(null);
+  const [contactSubject, setContactSubject] = React.useState("");
+  const [contactMessage, setContactMessage] = React.useState("");
+  const [contactSending, setContactSending] = React.useState(false);
+  const [contactError, setContactError] = React.useState<string | null>(null);
+  const [contactSuccess, setContactSuccess] = React.useState<string | null>(
+    null
+  );
+  const [contactNotConfigured, setContactNotConfigured] =
+    React.useState(false);
 
   // État Pays d'origine des visiteurs (modale « Voir les pays »)
   const [countriesModalOpen, setCountriesModalOpen] = React.useState(false);
@@ -355,6 +373,79 @@ export function AdminPanelClient({
   function handleOpenUsersModal() {
     setUsersModalOpen(true);
     void loadUsers(usersQuery, 1);
+  }
+
+  function handleOpenContactUser(user: UserItem) {
+    setUsersModalOpen(false);
+    setContactUser(user);
+    setContactSubject("");
+    setContactMessage("");
+    setContactError(null);
+    setContactSuccess(null);
+    setContactNotConfigured(false);
+  }
+
+  function handleBackToUsersModal() {
+    setContactUser(null);
+    setUsersModalOpen(true);
+  }
+
+  const contactMailtoHref = React.useMemo(() => {
+    if (!contactUser?.email) return "#";
+    const parts: string[] = [];
+    if (contactSubject.trim()) {
+      parts.push(`subject=${encodeURIComponent(contactSubject.trim())}`);
+    }
+    if (contactMessage.trim()) {
+      parts.push(`body=${encodeURIComponent(contactMessage.trim())}`);
+    }
+    return `mailto:${contactUser.email}${parts.length ? `?${parts.join("&")}` : ""}`;
+  }, [contactUser, contactSubject, contactMessage]);
+
+  async function handleSendUserEmail(e: React.FormEvent) {
+    e.preventDefault();
+    if (!contactUser) return;
+    setContactSending(true);
+    setContactError(null);
+    setContactSuccess(null);
+    setContactNotConfigured(false);
+    try {
+      const res = await fetch(`/api/admin/users/${contactUser.id}/email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subject: contactSubject,
+          message: contactMessage,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        provider?: string;
+        to?: string;
+        code?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        if (data.code === "not_configured") {
+          setContactNotConfigured(true);
+        }
+        setContactError(data.error || "Échec de l'envoi de l'e-mail.");
+        return;
+      }
+      setContactSuccess(
+        `E-mail envoyé à ${data.to || contactUser.email} (${
+          data.provider === "preview"
+            ? "mode aperçu"
+            : data.provider || "serveur"
+        }).`
+      );
+      setContactSubject("");
+      setContactMessage("");
+    } catch {
+      setContactError("Erreur réseau lors de l'envoi.");
+    } finally {
+      setContactSending(false);
+    }
   }
 
   async function handleRoleChange(userId: string, role: UserRole) {
@@ -1240,7 +1331,7 @@ export function AdminPanelClient({
             Utilisateurs inscrits ({usersTotal})
           </DialogTitle>
           <DialogDescription>
-            Recherchez un utilisateur par e-mail ou nom et gérez son rôle.
+            Recherchez un utilisateur par e-mail ou nom, gérez son rôle ou contactez-le individuellement par e-mail.
           </DialogDescription>
         </DialogHeader>
 
@@ -1298,19 +1389,37 @@ export function AdminPanelClient({
                       {formatRelativeDate(u.created_at)}
                     </p>
                   </div>
-                  <select
-                    aria-label={`Rôle pour ${u.email ?? u.id}`}
-                    disabled={updatingUserId === u.id}
-                    value={u.role}
-                    onChange={(e) =>
-                      handleRoleChange(u.id, e.target.value as UserRole)
-                    }
-                    className="h-8 rounded-md border border-input bg-background px-2 text-xs font-medium"
-                  >
-                    <option value="customer">customer</option>
-                    <option value="reseller">reseller</option>
-                    <option value="admin">admin</option>
-                  </select>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      disabled={!u.email}
+                      onClick={() => handleOpenContactUser(u)}
+                      title={
+                        u.email
+                          ? `Contacter ${u.email}`
+                          : "Aucune adresse e-mail disponible"
+                      }
+                      className="gap-1.5 border-violet-500/30 text-violet-700 hover:bg-violet-500/10 dark:text-violet-300"
+                    >
+                      <Mail className="size-3.5" />
+                      Contacter
+                    </Button>
+                    <select
+                      aria-label={`Rôle pour ${u.email ?? u.id}`}
+                      disabled={updatingUserId === u.id}
+                      value={u.role}
+                      onChange={(e) =>
+                        handleRoleChange(u.id, e.target.value as UserRole)
+                      }
+                      className="h-8 rounded-md border border-input bg-background px-2 text-xs font-medium"
+                    >
+                      <option value="customer">customer</option>
+                      <option value="reseller">reseller</option>
+                      <option value="admin">admin</option>
+                    </select>
+                  </div>
                 </div>
               ))
             )}
@@ -1344,6 +1453,125 @@ export function AdminPanelClient({
             </div>
           )}
         </div>
+      </Dialog>
+
+      {/* Modale Contacter un utilisateur par e-mail */}
+      <Dialog
+        open={Boolean(contactUser)}
+        onOpenChange={(open) => {
+          if (!open) setContactUser(null);
+        }}
+        contentClassName="max-w-lg"
+      >
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Mail className="size-5 text-violet-600" />
+            Contacter l&apos;utilisateur par e-mail
+          </DialogTitle>
+          <DialogDescription>
+            Destinataire :{" "}
+            <span className="font-semibold text-foreground">
+              {contactUser?.full_name ? `${contactUser.full_name} — ` : ""}
+              {contactUser?.email ?? "E-mail indisponible"}
+            </span>
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSendUserEmail} className="space-y-4">
+          {!emailConfigured && (
+            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
+              L&apos;envoi direct depuis le serveur nécessite{" "}
+              <code className="font-mono">RESEND_API_KEY</code> ou{" "}
+              <code className="font-mono">SMTP_HOST</code> /{" "}
+              <code className="font-mono">SMTP_USER</code> /{" "}
+              <code className="font-mono">SMTP_PASS</code> dans Vercel. En
+              attendant, vous pouvez utiliser{" "}
+              <span className="font-semibold">Ouvrir dans ma messagerie</span>{" "}
+              ci-dessous.
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <Label htmlFor="contact-user-subject">Objet</Label>
+            <Input
+              id="contact-user-subject"
+              required
+              minLength={2}
+              value={contactSubject}
+              onChange={(e) => setContactSubject(e.target.value)}
+              placeholder="Ex : Mise à jour sur votre compte IziBooster"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="contact-user-message">Message</Label>
+            <Textarea
+              id="contact-user-message"
+              required
+              minLength={3}
+              rows={5}
+              value={contactMessage}
+              onChange={(e) => setContactMessage(e.target.value)}
+              placeholder="Rédigez votre message personnalisé pour ce client..."
+            />
+          </div>
+
+          {contactError && (
+            <div className="space-y-1 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+              <p className="font-medium">{contactError}</p>
+              {contactNotConfigured && (
+                <p className="text-muted-foreground">
+                  Cliquez sur « Ouvrir dans ma messagerie » pour envoyer
+                  immédiatement avec votre application mail.
+                </p>
+              )}
+            </div>
+          )}
+
+          {contactSuccess && (
+            <p className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+              {contactSuccess}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={handleBackToUsersModal}
+              className="gap-1.5"
+            >
+              <ArrowLeft className="size-4" />
+              Retour aux utilisateurs
+            </Button>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {contactUser?.email && (
+                <a
+                  href={contactMailtoHref}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-input bg-background px-3 text-xs font-medium transition hover:bg-muted"
+                >
+                  <ExternalLink className="size-3.5" />
+                  Ouvrir dans ma messagerie
+                </a>
+              )}
+              <Button
+                type="submit"
+                size="sm"
+                disabled={contactSending || !contactUser?.email}
+                className="gap-1.5"
+              >
+                {contactSending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Send className="size-4" />
+                )}
+                Envoyer l&apos;e-mail
+              </Button>
+            </div>
+          </div>
+        </form>
       </Dialog>
 
       {/* Modale Pays d'origine des visiteurs */}
