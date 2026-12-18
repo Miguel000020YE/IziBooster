@@ -488,6 +488,7 @@ export function AdminPanelClient({
         to?: string;
         code?: string;
         historySaved?: boolean;
+        savedToSentFolder?: boolean;
         error?: string;
       };
       if (data.historySaved) {
@@ -505,7 +506,7 @@ export function AdminPanelClient({
           data.provider === "preview"
             ? "mode aperçu"
             : data.provider || "serveur"
-        }).`
+        })${data.savedToSentFolder ? " • copié dans Envoyés Hostinger" : ""}.`
       );
       setContactSubject("");
       setContactMessage("");

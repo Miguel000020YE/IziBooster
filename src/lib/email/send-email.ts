@@ -1,4 +1,7 @@
+import { ImapFlow } from "imapflow";
 import nodemailer from "nodemailer";
+import MailComposer from "nodemailer/lib/mail-composer";
+import type Mail from "nodemailer/lib/mailer";
 
 export interface SendEmailInput {
   to: string;
@@ -8,7 +11,7 @@ export interface SendEmailInput {
 }
 
 export type SendEmailResult =
-  | { ok: true; provider: "resend" | "smtp" }
+  | { ok: true; provider: "resend" | "smtp"; savedToSentFolder: boolean }
   | { ok: false; code: "not_configured" | "send_failed"; error: string };
 
 function escapeHtml(raw: string): string {
@@ -70,12 +73,107 @@ export function isServerEmailConfigured(): boolean {
   return hasResend || hasSmtp;
 }
 
+function resolveImapConfig() {
+  if (process.env.IMAP_SAVE_SENT?.trim().toLowerCase() === "false") {
+    return null;
+  }
+
+  const smtpHost = process.env.SMTP_HOST?.trim();
+  const imapHost =
+    process.env.IMAP_HOST?.trim() ||
+    (smtpHost && /^smtp\./i.test(smtpHost)
+      ? smtpHost.replace(/^smtp\./i, "imap.")
+      : "");
+  const imapUser =
+    process.env.IMAP_USER?.trim() || process.env.SMTP_USER?.trim() || "";
+  const imapPass =
+    process.env.IMAP_PASS?.trim() || process.env.SMTP_PASS?.trim() || "";
+
+  if (!imapHost || !imapUser || !imapPass) {
+    return null;
+  }
+
+  const imapPort = Number.parseInt(process.env.IMAP_PORT || "993", 10) || 993;
+  const imapSecure =
+    process.env.IMAP_SECURE?.trim().toLowerCase() !== "false";
+
+  return {
+    host: imapHost,
+    port: imapPort,
+    secure: imapSecure,
+    user: imapUser,
+    pass: imapPass,
+  };
+}
+
+async function appendCopyToImapSentFolder(
+  mailOptions: Mail.Options
+): Promise<boolean> {
+  const cfg = resolveImapConfig();
+  if (!cfg) return false;
+
+  let client: ImapFlow | null = null;
+  try {
+    const rawBuffer = await new MailComposer(mailOptions).compile().build();
+
+    client = new ImapFlow({
+      host: cfg.host,
+      port: cfg.port,
+      secure: cfg.secure,
+      auth: {
+        user: cfg.user,
+        pass: cfg.pass,
+      },
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 10000,
+      logger: false,
+    });
+
+    await client.connect();
+    const mailboxes = await client.list();
+    const sentBox =
+      mailboxes.find(
+        (m) => m.specialUse === "\\Sent" || m.flags?.has("\\Sent")
+      ) ??
+      mailboxes.find((m) =>
+        /(^|[./])(sent|envoy[eé]s?)$/i.test(m.path.trim())
+      );
+
+    const candidatePaths = Array.from(
+      new Set([sentBox?.path, "INBOX.Sent", "Sent"].filter(Boolean) as string[])
+    );
+
+    for (const targetPath of candidatePaths) {
+      try {
+        await client.append(targetPath, rawBuffer, ["\\Seen"], new Date());
+        return true;
+      } catch {
+        // Essaie le chemin de dossier suivant si le serveur utilise un autre nom
+      }
+    }
+
+    return false;
+  } catch {
+    return false;
+  } finally {
+    if (client) {
+      try {
+        await client.logout();
+      } catch {
+        client.close();
+      }
+    }
+  }
+}
+
 export async function sendAdminEmail(
   input: SendEmailInput
 ): Promise<SendEmailResult> {
   const resendKey = process.env.RESEND_API_KEY?.trim();
   const fromAddress = getAdminSenderEmail();
   const html = buildHtmlBody(input.recipientName, input.message);
+  const now = new Date();
 
   if (resendKey) {
     try {
@@ -95,6 +193,7 @@ export async function sendAdminEmail(
       });
 
       const data = (await res.json().catch(() => ({}))) as {
+        id?: string;
         message?: string;
         error?: string;
       };
@@ -110,7 +209,17 @@ export async function sendAdminEmail(
         };
       }
 
-      return { ok: true, provider: "resend" };
+      const savedToSentFolder = await appendCopyToImapSentFolder({
+        from: fromAddress,
+        to: input.to,
+        subject: input.subject,
+        text: input.message,
+        html,
+        date: now,
+        messageId: data.id ? `<${data.id}@izibooster.site>` : undefined,
+      });
+
+      return { ok: true, provider: "resend", savedToSentFolder };
     } catch (err) {
       return {
         ok: false,
@@ -141,15 +250,22 @@ export async function sendAdminEmail(
         },
       });
 
-      await transporter.sendMail({
+      const mailOptions: Mail.Options = {
         from: fromAddress,
         to: input.to,
         subject: input.subject,
         text: input.message,
         html,
+        date: now,
+      };
+
+      const info = await transporter.sendMail(mailOptions);
+      const savedToSentFolder = await appendCopyToImapSentFolder({
+        ...mailOptions,
+        messageId: info.messageId,
       });
 
-      return { ok: true, provider: "smtp" };
+      return { ok: true, provider: "smtp", savedToSentFolder };
     } catch (err) {
       return {
         ok: false,

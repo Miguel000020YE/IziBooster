@@ -129,5 +129,6 @@ export async function POST(
     provider: result.provider,
     to: recipientEmail,
     historySaved,
+    savedToSentFolder: result.savedToSentFolder,
   });
 }
