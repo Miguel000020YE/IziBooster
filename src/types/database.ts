@@ -35,6 +35,8 @@ export type PaymentGatewayKind = "feexpay" | "fedapay" | "cinetpay" | "manual";
 
 export type AnnouncementSeverity = "info" | "warning" | "success";
 
+export type AdminEmailStatus = "sent" | "failed";
+
 export type Json =
   | string
   | number
@@ -443,6 +445,51 @@ export interface Database {
           severity?: AnnouncementSeverity;
           is_active?: boolean;
           created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      admin_emails: {
+        Row: {
+          id: string;
+          recipient_user_id: string | null;
+          recipient_email: string;
+          recipient_name: string | null;
+          sender_email: string;
+          subject: string;
+          message: string;
+          provider: string;
+          status: AdminEmailStatus;
+          error_message: string | null;
+          sent_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          recipient_user_id?: string | null;
+          recipient_email: string;
+          recipient_name?: string | null;
+          sender_email: string;
+          subject: string;
+          message: string;
+          provider?: string;
+          status?: AdminEmailStatus;
+          error_message?: string | null;
+          sent_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          recipient_user_id?: string | null;
+          recipient_email?: string;
+          recipient_name?: string | null;
+          sender_email?: string;
+          subject?: string;
+          message?: string;
+          provider?: string;
+          status?: AdminEmailStatus;
+          error_message?: string | null;
+          sent_by?: string | null;
           created_at?: string;
         };
         Relationships: [];

@@ -11,6 +11,7 @@ import {
   Eye,
   Globe,
   HelpCircle,
+  History,
   Loader2,
   Mail,
   Megaphone,
@@ -98,6 +99,7 @@ export interface AdminPaymentMethodItem {
 }
 
 type AnnouncementItem = Database["public"]["Tables"]["announcements"]["Row"];
+type AdminEmailItem = Database["public"]["Tables"]["admin_emails"]["Row"];
 type GatewayChoice = "feexpay" | "fedapay" | "cinetpay" | "custom";
 
 const GATEWAY_DEFAULT_API_URL: Record<GatewayChoice, string> = {
@@ -125,6 +127,7 @@ interface AdminPanelClientProps {
   tickets: TicketItem[];
   emailConfigured?: boolean;
   senderEmail?: string;
+  sentEmailsCount?: number;
 }
 
 export function AdminPanelClient({
@@ -138,6 +141,7 @@ export function AdminPanelClient({
   tickets,
   emailConfigured = false,
   senderEmail = "IziBooster <roblonde@izibooster.site>",
+  sentEmailsCount = 0,
 }: AdminPanelClientProps) {
   const router = useRouter();
 
@@ -174,6 +178,17 @@ export function AdminPanelClient({
   );
   const [contactNotConfigured, setContactNotConfigured] =
     React.useState(false);
+
+  // État Historique des e-mails envoyés (modale « E-mails envoyés »)
+  const [emailsModalOpen, setEmailsModalOpen] = React.useState(false);
+  const [emailsList, setEmailsList] = React.useState<AdminEmailItem[]>([]);
+  const [emailsTotal, setEmailsTotal] = React.useState(sentEmailsCount);
+  const [emailsQuery, setEmailsQuery] = React.useState("");
+  const [emailsPage, setEmailsPage] = React.useState(1);
+  const [emailsTotalPages, setEmailsTotalPages] = React.useState(1);
+  const [emailsLoading, setEmailsLoading] = React.useState(false);
+  const [emailsError, setEmailsError] = React.useState<string | null>(null);
+  const [emailsTableMissing, setEmailsTableMissing] = React.useState(false);
 
   // État Pays d'origine des visiteurs (modale « Voir les pays »)
   const [countriesModalOpen, setCountriesModalOpen] = React.useState(false);
@@ -377,7 +392,54 @@ export function AdminPanelClient({
     void loadUsers(usersQuery, 1);
   }
 
+  const loadSentEmails = React.useCallback(async (q: string, pageNum: number) => {
+    setEmailsLoading(true);
+    setEmailsError(null);
+    try {
+      const params = new URLSearchParams({
+        page: String(pageNum),
+        limit: "20",
+      });
+      if (q.trim()) params.set("q", q.trim());
+
+      const res = await fetch(`/api/admin/emails?${params.toString()}`, {
+        cache: "no-store",
+      });
+      const data = (await res.json()) as {
+        emails?: AdminEmailItem[];
+        total?: number;
+        page?: number;
+        totalPages?: number;
+        tableMissing?: boolean;
+        error?: string;
+      };
+      if (!res.ok) {
+        setEmailsError(
+          data.error || "Impossible de charger l'historique des e-mails."
+        );
+        return;
+      }
+      setEmailsList(data.emails ?? []);
+      setEmailsTotal(data.total ?? 0);
+      setEmailsPage(data.page ?? 1);
+      setEmailsTotalPages(data.totalPages ?? 1);
+      setEmailsTableMissing(Boolean(data.tableMissing));
+    } catch {
+      setEmailsError("Erreur réseau.");
+    } finally {
+      setEmailsLoading(false);
+    }
+  }, []);
+
+  function handleOpenEmailsHistoryModal() {
+    setContactUser(null);
+    setUsersModalOpen(false);
+    setEmailsModalOpen(true);
+    void loadSentEmails(emailsQuery, 1);
+  }
+
   function handleOpenContactUser(user: UserItem) {
+    setEmailsModalOpen(false);
     setUsersModalOpen(false);
     setContactUser(user);
     setContactSubject("");
@@ -425,8 +487,12 @@ export function AdminPanelClient({
         provider?: string;
         to?: string;
         code?: string;
+        historySaved?: boolean;
         error?: string;
       };
+      if (data.historySaved) {
+        setEmailsTotal((prev) => prev + 1);
+      }
       if (!res.ok) {
         if (data.code === "not_configured") {
           setContactNotConfigured(true);
@@ -1225,14 +1291,25 @@ export function AdminPanelClient({
               Consultez la liste complète des e-mails inscrits, leur solde et attribuez les rôles <code className="font-mono">reseller</code> ou <code className="font-mono">admin</code>.
             </CardDescription>
           </div>
-          <Button
-            type="button"
-            onClick={handleOpenUsersModal}
-            className="shrink-0 gap-2"
-          >
-            <Users className="size-4" />
-            Voir les utilisateurs ({stats.usersCount})
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleOpenEmailsHistoryModal}
+              className="shrink-0 gap-2 border-violet-500/30 text-violet-700 hover:bg-violet-500/10 dark:text-violet-300"
+            >
+              <History className="size-4" />
+              E-mails envoyés ({emailsTotal})
+            </Button>
+            <Button
+              type="button"
+              onClick={handleOpenUsersModal}
+              className="shrink-0 gap-2"
+            >
+              <Users className="size-4" />
+              Voir les utilisateurs ({stats.usersCount})
+            </Button>
+          </div>
         </CardHeader>
       </Card>
 
@@ -1535,9 +1612,19 @@ export function AdminPanelClient({
           )}
 
           {contactSuccess && (
-            <p className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-              {contactSuccess}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+              <span>{contactSuccess}</span>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={handleOpenEmailsHistoryModal}
+                className="gap-1 border-emerald-500/40 bg-background/80 text-emerald-700 dark:text-emerald-300"
+              >
+                <History className="size-3.5" />
+                Voir l&apos;historique
+              </Button>
+            </div>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -1578,6 +1665,175 @@ export function AdminPanelClient({
             </div>
           </div>
         </form>
+      </Dialog>
+
+      {/* Modale Historique des e-mails envoyés */}
+      <Dialog
+        open={emailsModalOpen}
+        onOpenChange={setEmailsModalOpen}
+        contentClassName="max-w-3xl"
+      >
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <History className="size-5 text-violet-600" />
+            E-mails envoyés ({emailsTotal})
+          </DialogTitle>
+          <DialogDescription>
+            Historique complet des messages envoyés individuellement depuis votre panneau administrateur.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-3">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void loadSentEmails(emailsQuery, 1);
+            }}
+            className="flex items-center gap-2"
+          >
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="search"
+                value={emailsQuery}
+                onChange={(e) => setEmailsQuery(e.target.value)}
+                placeholder="Rechercher par destinataire, objet ou message..."
+                className="pl-9"
+              />
+            </div>
+            <Button type="submit" size="sm" disabled={emailsLoading}>
+              Rechercher
+            </Button>
+          </form>
+
+          {emailsTableMissing && (
+            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
+              La table <code className="font-mono">admin_emails</code> n&apos;est
+              pas encore créée sur Supabase. Exécutez la migration{" "}
+              <code className="font-mono">
+                supabase/migrations/007_admin_emails.sql
+              </code>{" "}
+              dans votre SQL Editor Supabase pour commencer l&apos;enregistrement.
+            </div>
+          )}
+
+          {emailsError && (
+            <p className="text-xs font-medium text-destructive">{emailsError}</p>
+          )}
+
+          <div className="max-h-[55dvh] space-y-2.5 overflow-y-auto pr-1 text-sm">
+            {emailsLoading ? (
+              <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted-foreground">
+                <Loader2 className="size-4 animate-spin" />
+                Chargement de l&apos;historique...
+              </div>
+            ) : emailsList.length === 0 ? (
+              <p className="py-8 text-center text-xs text-muted-foreground">
+                Aucun e-mail enregistré pour le moment.
+              </p>
+            ) : (
+              emailsList.map((item) => (
+                <div
+                  key={item.id}
+                  className="space-y-2 rounded-xl border border-border p-3.5"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate font-semibold">
+                          {item.recipient_name
+                            ? `${item.recipient_name} (${item.recipient_email})`
+                            : item.recipient_email}
+                        </span>
+                        <Badge
+                          variant={
+                            item.status === "sent" ? "default" : "destructive"
+                          }
+                          className="text-[10px]"
+                        >
+                          {item.status === "sent" ? "Envoyé" : "Échec"}
+                        </Badge>
+                        <Badge variant="outline" className="text-[10px] uppercase">
+                          {item.provider}
+                        </Badge>
+                      </div>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        De : <span className="font-mono">{item.sender_email}</span>{" "}
+                        • {formatRelativeDate(item.created_at)} (
+                        {new Date(item.created_at).toLocaleString("fr-FR")})
+                      </p>
+                    </div>
+
+                    {item.recipient_user_id && (
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        onClick={() =>
+                          handleOpenContactUser({
+                            id: item.recipient_user_id as string,
+                            email: item.recipient_email,
+                            full_name: item.recipient_name,
+                            role: "customer",
+                            balance_xof: 0,
+                            balance_usd: 0,
+                            created_at: item.created_at,
+                          })
+                        }
+                        className="shrink-0 gap-1"
+                      >
+                        <Mail className="size-3.5" />
+                        Recontacter
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="rounded-lg bg-muted/40 p-2.5 text-xs">
+                    <p className="font-semibold text-foreground">
+                      Objet : {item.subject}
+                    </p>
+                    <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
+                      {item.message}
+                    </p>
+                    {item.error_message && (
+                      <p className="mt-1.5 font-medium text-destructive">
+                        Erreur : {item.error_message}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {emailsTotalPages > 1 && (
+            <div className="flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
+              <span>
+                Page {emailsPage} sur {emailsTotalPages}
+              </span>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  disabled={emailsLoading || emailsPage <= 1}
+                  onClick={() => void loadSentEmails(emailsQuery, emailsPage - 1)}
+                >
+                  Précédent
+                </Button>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  disabled={emailsLoading || emailsPage >= emailsTotalPages}
+                  onClick={() => void loadSentEmails(emailsQuery, emailsPage + 1)}
+                >
+                  Suivant
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
       </Dialog>
 
       {/* Modale Pays d'origine des visiteurs */}

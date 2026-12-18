@@ -11,6 +11,7 @@ import { NavbarServer } from "@/components/navbar-server";
 import { Badge } from "@/components/ui/badge";
 import { getCurrentUserWithProfile } from "@/lib/auth/session";
 import {
+  DEMO_ADMIN_EMAILS,
   DEMO_ADMIN_PROVIDERS,
   DEMO_ADMIN_SERVICES,
   DEMO_ADMIN_USERS,
@@ -106,6 +107,7 @@ async function AdminContent() {
           tickets={DEMO_TICKETS}
           emailConfigured
           senderEmail={getAdminSenderEmail()}
+          sentEmailsCount={DEMO_ADMIN_EMAILS.length}
         />
       </div>
     );
@@ -132,6 +134,7 @@ async function AdminContent() {
     visitsCountRes,
     paymentMethodsRes,
     announcementsRes,
+    emailsCountRes,
   ] = await Promise.all([
     admin
       .from("smm_providers")
@@ -181,6 +184,7 @@ async function AdminContent() {
       .select("*")
       .order("created_at", { ascending: false })
       .limit(20),
+    admin.from("admin_emails").select("id", { count: "exact", head: true }),
   ]);
 
   const allOrders = ordersTotalsRes.data ?? [];
@@ -268,6 +272,7 @@ async function AdminContent() {
         tickets={ticketsRes.data ?? []}
         emailConfigured={isServerEmailConfigured()}
         senderEmail={getAdminSenderEmail()}
+        sentEmailsCount={emailsCountRes.error ? 0 : (emailsCountRes.count ?? 0)}
       />
     </div>
   );

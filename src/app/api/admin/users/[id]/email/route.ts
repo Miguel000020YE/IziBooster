@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/auth/admin-guard";
-import { DEMO_ADMIN_USERS } from "@/lib/demo-preview-data";
-import { sendAdminEmail } from "@/lib/email/send-email";
+import { DEMO_ADMIN_EMAILS, DEMO_ADMIN_USERS } from "@/lib/demo-preview-data";
+import { getAdminSenderEmail, sendAdminEmail } from "@/lib/email/send-email";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
@@ -39,10 +39,25 @@ export async function POST(
         { status: 404 }
       );
     }
+    DEMO_ADMIN_EMAILS.unshift({
+      id: `email-demo-${Date.now()}`,
+      recipient_user_id: demoUser.id,
+      recipient_email: demoUser.email,
+      recipient_name: demoUser.full_name,
+      sender_email: getAdminSenderEmail(),
+      subject,
+      message,
+      provider: "preview",
+      status: "sent",
+      error_message: null,
+      sent_by: null,
+      created_at: new Date().toISOString(),
+    });
     return NextResponse.json({
       ok: true,
       provider: "preview",
       to: demoUser.email,
+      historySaved: true,
     });
   }
 
@@ -71,12 +86,30 @@ export async function POST(
     );
   }
 
+  const senderEmail = getAdminSenderEmail();
   const result = await sendAdminEmail({
     to: recipientEmail,
     recipientName,
     subject,
     message,
   });
+
+  let historySaved = false;
+  if (result.ok || result.code === "send_failed") {
+    const { error: logError } = await admin.from("admin_emails").insert({
+      recipient_user_id: id,
+      recipient_email: recipientEmail,
+      recipient_name: recipientName,
+      sender_email: senderEmail,
+      subject,
+      message,
+      provider: result.ok ? result.provider : "smtp",
+      status: result.ok ? "sent" : "failed",
+      error_message: result.ok ? null : result.error,
+      sent_by: auth.userId,
+    });
+    historySaved = !logError;
+  }
 
   if (!result.ok) {
     const status = result.code === "not_configured" ? 422 : 502;
@@ -85,6 +118,7 @@ export async function POST(
         error: result.error,
         code: result.code,
         to: recipientEmail,
+        historySaved,
       },
       { status }
     );
@@ -94,5 +128,6 @@ export async function POST(
     ok: true,
     provider: result.provider,
     to: recipientEmail,
+    historySaved,
   });
 }

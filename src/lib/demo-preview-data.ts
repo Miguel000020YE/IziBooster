@@ -265,3 +265,22 @@ export const DEMO_VISITOR_COUNTRIES = [
   { countryCode: "TG", visits: 31 },
   { countryCode: "FR", visits: 18 },
 ];
+
+export const DEMO_ADMIN_EMAILS: Database["public"]["Tables"]["admin_emails"]["Row"][] =
+  [
+    {
+      id: "email-demo-1",
+      recipient_user_id: DEMO_PROFILE.id,
+      recipient_email: "client@izibooster.site",
+      recipient_name: "Client Démo",
+      sender_email: "IziBooster <roblonde@izibooster.site>",
+      subject: "Bienvenue sur IziBooster",
+      message:
+        "Bonjour Client Démo,\nVotre compte est bien actif. N'hésitez pas à nous contacter si besoin.",
+      provider: "smtp",
+      status: "sent",
+      error_message: null,
+      sent_by: DEMO_PROFILE.id,
+      created_at: "2026-12-18T16:30:00.000Z",
+    },
+  ];
